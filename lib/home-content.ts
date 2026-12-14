@@ -2,6 +2,8 @@ import { EVENT } from "@/config/event";
 import { volunteersOpen, type Phase } from "@/lib/phase";
 import { formatDate, formatDateRange } from "@/lib/format";
 
+export type HomeLocale = "hu" | "en";
+
 export interface HomeContent {
   dateLabel: string;
   timeLabel: string;
@@ -35,16 +37,26 @@ export interface HomeContent {
   showFaq: boolean;
 }
 
-export function getHomeContent(phase: Phase): HomeContent {
+const DESCRIPTION = {
+  hu: "A következő szint. Nyílt erőemelő verseny újoncoknak és versenyzőknek, IPF szabályok szerint.",
+  en: "The next level. An open powerlifting competition for novice and competitive lifters, under IPF rules.",
+} as const;
+
+export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeContent {
   const firstDay = EVENT.days[0];
   const secondDay = EVENT.days[1];
   const dateLabel =
     secondDay && !secondDay.confirmed
-      ? `${formatDate(firstDay.date)} (2. nap a nevezői létszámtól függ)`
+      ? locale === "en"
+        ? `${formatDate(firstDay.date)} (day 2 depends on entry numbers)`
+        : `${formatDate(firstDay.date)} (2. nap a nevezői létszámtól függ)`
       : formatDateRange(EVENT.days);
   const timeLabel = `${firstDay.start}–${firstDay.end}`;
+  const description = DESCRIPTION[locale];
 
   const volunteersLive = volunteersOpen();
+  const registrationHref = locale === "en" ? "/en/nevezes" : "/nevezes";
+  const invitationHref = EVENT.docs.invitation;
 
   switch (phase) {
     case "announced":
@@ -56,31 +68,57 @@ export function getHomeContent(phase: Phase): HomeContent {
       // is hidden — none of it exists yet, showing it as "hamarosan"
       // everywhere just reads as broken. This phase is Hero + photos +
       // FeesTeaser + the notify signup, nothing else.
-      return {
-        dateLabel,
-        timeLabel: "Részletek hamarosan",
-        badgeLabel: "Nevezés és részletek hamarosan",
-        badgeTone: "neutral",
-        description: "A következő szint. Nyílt erőemelő verseny újoncoknak és versenyzőknek, IPF szabályok szerint.",
-        primaryCta: { label: "Értesítést kérek", href: "#register" },
-        headerCtaLabel: "Értesítés",
-        secondaryCta: { label: "Versenykiírás", href: "/versenykiiras" },
-        countdown: null,
-        showCapacity: false,
-        showRegistrationTeaser: true,
-        registrationNote:
-          "A nevezési részleteket hamarosan bejelentjük. Iratkozz fel, hogy e-mailben elsőként értesülj, amint megnyílik a nevezés!",
-        earlyAccessNote: "A feliratkozók 1 órával korábban nevezhetnek majd, mint mindenki más.",
-        registrationCtaLabel: "Kövesd az @sbd.hungary Instagramot",
-        registrationCtaHref: EVENT.social.igSbd,
-        showVolunteerCta: false,
-        showKeyFacts: false,
-        showInfoSection: false,
-        showLists: false,
-        showSchedule: false,
-        showRules: false,
-        showFaq: false,
-      };
+      return locale === "en"
+        ? {
+            dateLabel,
+            timeLabel: "Details coming soon",
+            badgeLabel: "Registration and details coming soon",
+            badgeTone: "neutral",
+            description,
+            primaryCta: { label: "Notify me", href: "#register" },
+            headerCtaLabel: "Notify",
+            secondaryCta: { label: "Competition Rules", href: "/en/versenykiiras" },
+            countdown: null,
+            showCapacity: false,
+            showRegistrationTeaser: true,
+            registrationNote:
+              "We'll announce the registration details soon. Sign up to be the first to know by e-mail the moment registration opens!",
+            earlyAccessNote: "Subscribers will be able to register 1 hour before everyone else.",
+            registrationCtaLabel: "Follow @sbd.hungary on Instagram",
+            registrationCtaHref: EVENT.social.igSbd,
+            showVolunteerCta: false,
+            showKeyFacts: false,
+            showInfoSection: false,
+            showLists: false,
+            showSchedule: false,
+            showRules: false,
+            showFaq: false,
+          }
+        : {
+            dateLabel,
+            timeLabel: "Részletek hamarosan",
+            badgeLabel: "Nevezés és részletek hamarosan",
+            badgeTone: "neutral",
+            description,
+            primaryCta: { label: "Értesítést kérek", href: "#register" },
+            headerCtaLabel: "Értesítés",
+            secondaryCta: { label: "Versenykiírás", href: "/versenykiiras" },
+            countdown: null,
+            showCapacity: false,
+            showRegistrationTeaser: true,
+            registrationNote:
+              "A nevezési részleteket hamarosan bejelentjük. Iratkozz fel, hogy e-mailben elsőként értesülj, amint megnyílik a nevezés!",
+            earlyAccessNote: "A feliratkozók 1 órával korábban nevezhetnek majd, mint mindenki más.",
+            registrationCtaLabel: "Kövesd az @sbd.hungary Instagramot",
+            registrationCtaHref: EVENT.social.igSbd,
+            showVolunteerCta: false,
+            showKeyFacts: false,
+            showInfoSection: false,
+            showLists: false,
+            showSchedule: false,
+            showRules: false,
+            showFaq: false,
+          };
     case "early-access":
       // The wizard is already live behind the early-access gate
       // (app/nevezes, components/forms/early-access-gate.tsx) for
@@ -88,132 +126,248 @@ export function getHomeContent(phase: Phase): HomeContent {
       // opening. Most visitors land here — only they get the countdown +
       // the "subscribers only for now" note; the primary CTA still points
       // at /nevezes, which the gate handles.
-      return {
-        dateLabel,
-        timeLabel: "Részletek hamarosan",
-        badgeLabel: "Nevezés hírlevél-feliratkozóknak már most",
-        badgeTone: "open",
-        description: "A következő szint. Nyílt erőemelő verseny újoncoknak és versenyzőknek, IPF szabályok szerint.",
-        primaryCta: { label: "Nevezek", href: "/nevezes" },
-        secondaryCta: null,
-        countdown: { target: EVENT.registration.opensAt, label: "Nevezés mindenkinek" },
-        showCapacity: false,
-        showRegistrationTeaser: true,
-        registrationNote:
-          "A hírlevél-feliratkozók már nevezhetnek — mindenki másnak hamarosan megnyílik.",
-        registrationCtaLabel: "Nevezés indítása",
-        registrationCtaHref: "/nevezes",
-        showVolunteerCta: false,
-        showKeyFacts: false,
-        showInfoSection: false,
-        showLists: false,
-        showSchedule: false,
-        showRules: false,
-        showFaq: false,
-      };
+      return locale === "en"
+        ? {
+            dateLabel,
+            timeLabel: "Details coming soon",
+            badgeLabel: "Registration open for newsletter subscribers now",
+            badgeTone: "open",
+            description,
+            primaryCta: { label: "Register", href: registrationHref },
+            secondaryCta: null,
+            countdown: { target: EVENT.registration.opensAt, label: "Registration for everyone" },
+            showCapacity: false,
+            showRegistrationTeaser: true,
+            registrationNote: "Newsletter subscribers can already register — everyone else, very soon.",
+            registrationCtaLabel: "Start registration",
+            registrationCtaHref: registrationHref,
+            showVolunteerCta: false,
+            showKeyFacts: false,
+            showInfoSection: false,
+            showLists: false,
+            showSchedule: false,
+            showRules: false,
+            showFaq: false,
+          }
+        : {
+            dateLabel,
+            timeLabel: "Részletek hamarosan",
+            badgeLabel: "Nevezés hírlevél-feliratkozóknak már most",
+            badgeTone: "open",
+            description,
+            primaryCta: { label: "Nevezek", href: registrationHref },
+            secondaryCta: null,
+            countdown: { target: EVENT.registration.opensAt, label: "Nevezés mindenkinek" },
+            showCapacity: false,
+            showRegistrationTeaser: true,
+            registrationNote: "A hírlevél-feliratkozók már nevezhetnek — mindenki másnak hamarosan megnyílik.",
+            registrationCtaLabel: "Nevezés indítása",
+            registrationCtaHref: registrationHref,
+            showVolunteerCta: false,
+            showKeyFacts: false,
+            showInfoSection: false,
+            showLists: false,
+            showSchedule: false,
+            showRules: false,
+            showFaq: false,
+          };
     case "registration":
-      return {
-        dateLabel,
-        timeLabel,
-        // No public deadline for now (organiser, 2026-11-12): don't show a
-        // date or a countdown toward EVENT.registration.closesAt here — see
-        // that field's comment in config/event.ts. A deadline can be
-        // announced later by giving this phase a badge/countdown again.
-        badgeLabel: "Nevezés nyitva",
-        badgeTone: "open",
-        description: "A következő szint. Nyílt erőemelő verseny újoncoknak és versenyzőknek, IPF szabályok szerint.",
-        primaryCta: { label: "Nevezek", href: "/nevezes" },
-        secondaryCta: { label: "Versenykiírás (PDF)", href: EVENT.docs.invitation },
-        countdown: null,
-        // Back on (2026-11-16): were briefly off right as registration opened
-        // because both still read last year's stale Google Sheets CSV feed.
-        // Now wired to the real Supabase registrations via lib/registrations.ts.
-        showCapacity: true,
-        showRegistrationTeaser: true,
-        registrationCtaLabel: "Nevezés indítása",
-        registrationCtaHref: "/nevezes",
-        showVolunteerCta: false,
-        showKeyFacts: true,
-        showInfoSection: false,
-        showLists: true,
-        // Also off for now, same reason: the "Csoportbeosztás" (group/flight
-        // assignment) section reads from the same stale last-year Sheet via
-        // getSchedule() — nonsensical before anyone's even registered yet.
-        showSchedule: false,
-        showRules: true,
-        showFaq: true,
-      };
+      // No public deadline for now (organiser, 2026-11-12): don't show a
+      // date or a countdown toward EVENT.registration.closesAt here — see
+      // that field's comment in config/event.ts. A deadline can be
+      // announced later by giving this phase a badge/countdown again.
+      return locale === "en"
+        ? {
+            dateLabel,
+            timeLabel,
+            badgeLabel: "Registration is open",
+            badgeTone: "open",
+            description,
+            primaryCta: { label: "Register", href: registrationHref },
+            secondaryCta: { label: "Competition invitation (PDF)", href: invitationHref },
+            countdown: null,
+            showCapacity: true,
+            showRegistrationTeaser: true,
+            registrationCtaLabel: "Start registration",
+            registrationCtaHref: registrationHref,
+            showVolunteerCta: false,
+            showKeyFacts: true,
+            showInfoSection: false,
+            showLists: true,
+            // Also off for now, same reason as the Hungarian page: the
+            // schedule section reads from the same stale last-year Sheet —
+            // nonsensical before anyone's even registered yet.
+            showSchedule: false,
+            showRules: true,
+            showFaq: true,
+          }
+        : {
+            dateLabel,
+            timeLabel,
+            badgeLabel: "Nevezés nyitva",
+            badgeTone: "open",
+            description,
+            primaryCta: { label: "Nevezek", href: registrationHref },
+            secondaryCta: { label: "Versenykiírás (PDF)", href: invitationHref },
+            countdown: null,
+            // Back on (2026-11-16): were briefly off right as registration opened
+            // because both still read last year's stale Google Sheets CSV feed.
+            // Now wired to the real Supabase registrations via lib/registrations.ts.
+            showCapacity: true,
+            showRegistrationTeaser: true,
+            registrationCtaLabel: "Nevezés indítása",
+            registrationCtaHref: registrationHref,
+            showVolunteerCta: false,
+            showKeyFacts: true,
+            showInfoSection: false,
+            showLists: true,
+            // Also off for now, same reason: the "Csoportbeosztás" (group/flight
+            // assignment) section reads from the same stale last-year Sheet via
+            // getSchedule() — nonsensical before anyone's even registered yet.
+            showSchedule: false,
+            showRules: true,
+            showFaq: true,
+          };
     case "closed":
-      return {
-        dateLabel,
-        timeLabel,
-        badgeLabel: "Nevezés lezárult",
-        badgeTone: "neutral",
-        description: "A következő szint. Nyílt erőemelő verseny újoncoknak és versenyzőknek, IPF szabályok szerint.",
-        primaryCta: { label: "Nevezési lista", href: "#lists" },
-        secondaryCta: volunteersLive
-          ? { label: "Önkéntesnek jelentkezem", href: "/volunteers" }
-          : { label: "Versenykiírás (PDF)", href: EVENT.docs.invitation },
-        countdown: { target: `${firstDay.date}T${firstDay.start}:00+01:00`, label: "Verseny kezdetéig" },
-        // Off for the same reason as "registration" above — see that case's
-        // comment. Flip back on together with it once lib/public-entries.ts
-        // is wired in.
-        showCapacity: false,
-        showRegistrationTeaser: true,
-        registrationNote: "A nevezés lezárult. A végleges lista és a csoportbeosztás hamarosan elérhető.",
-        registrationCtaLabel: "Nevezési lista megnézése",
-        registrationCtaHref: "#lists",
-        showVolunteerCta: volunteersLive,
-        showKeyFacts: true,
-        showInfoSection: false,
-        showLists: false,
-        showSchedule: false,
-        showRules: true,
-        showFaq: true,
-      };
+      return locale === "en"
+        ? {
+            dateLabel,
+            timeLabel,
+            badgeLabel: "Registration has closed",
+            badgeTone: "neutral",
+            description,
+            primaryCta: { label: "Entry list", href: "#lists" },
+            secondaryCta: volunteersLive
+              ? { label: "Sign up as a volunteer", href: "/volunteers" }
+              : { label: "Competition invitation (PDF)", href: invitationHref },
+            countdown: { target: `${firstDay.date}T${firstDay.start}:00+01:00`, label: "Until the competition starts" },
+            showCapacity: false,
+            showRegistrationTeaser: true,
+            registrationNote: "Registration has closed. The final list and the flight assignment will be available soon.",
+            registrationCtaLabel: "View entry list",
+            registrationCtaHref: "#lists",
+            showVolunteerCta: volunteersLive,
+            showKeyFacts: true,
+            showInfoSection: false,
+            showLists: false,
+            showSchedule: false,
+            showRules: true,
+            showFaq: true,
+          }
+        : {
+            dateLabel,
+            timeLabel,
+            badgeLabel: "Nevezés lezárult",
+            badgeTone: "neutral",
+            description,
+            primaryCta: { label: "Nevezési lista", href: "#lists" },
+            secondaryCta: volunteersLive
+              ? { label: "Önkéntesnek jelentkezem", href: "/volunteers" }
+              : { label: "Versenykiírás (PDF)", href: invitationHref },
+            countdown: { target: `${firstDay.date}T${firstDay.start}:00+01:00`, label: "Verseny kezdetéig" },
+            // Off for the same reason as "registration" above — see that case's
+            // comment. Flip back on together with it once lib/public-entries.ts
+            // is wired in.
+            showCapacity: false,
+            showRegistrationTeaser: true,
+            registrationNote: "A nevezés lezárult. A végleges lista és a csoportbeosztás hamarosan elérhető.",
+            registrationCtaLabel: "Nevezési lista megnézése",
+            registrationCtaHref: "#lists",
+            showVolunteerCta: volunteersLive,
+            showKeyFacts: true,
+            showInfoSection: false,
+            showLists: false,
+            showSchedule: false,
+            showRules: true,
+            showFaq: true,
+          };
     case "live":
-      return {
-        dateLabel,
-        timeLabel,
-        badgeLabel: "Most zajlik a verseny",
-        badgeTone: "open",
-        description: "A következő szint. Nyílt erőemelő verseny újoncoknak és versenyzőknek, IPF szabályok szerint.",
-        primaryCta: { label: "Élő közvetítés", href: "#schedule" },
-        secondaryCta: { label: "Időrend", href: "#schedule" },
-        countdown: null,
-        showCapacity: false,
-        showRegistrationTeaser: false,
-        registrationCtaLabel: "",
-        registrationCtaHref: "#schedule",
-        showVolunteerCta: false,
-        showKeyFacts: true,
-        showInfoSection: false,
-        showLists: true,
-        showSchedule: true,
-        showRules: true,
-        showFaq: true,
-      };
+      return locale === "en"
+        ? {
+            dateLabel,
+            timeLabel,
+            badgeLabel: "The competition is live now",
+            badgeTone: "open",
+            description,
+            primaryCta: { label: "Live stream", href: "#schedule" },
+            secondaryCta: { label: "Schedule", href: "#schedule" },
+            countdown: null,
+            showCapacity: false,
+            showRegistrationTeaser: false,
+            registrationCtaLabel: "",
+            registrationCtaHref: "#schedule",
+            showVolunteerCta: false,
+            showKeyFacts: true,
+            showInfoSection: false,
+            showLists: true,
+            showSchedule: true,
+            showRules: true,
+            showFaq: true,
+          }
+        : {
+            dateLabel,
+            timeLabel,
+            badgeLabel: "Most zajlik a verseny",
+            badgeTone: "open",
+            description,
+            primaryCta: { label: "Élő közvetítés", href: "#schedule" },
+            secondaryCta: { label: "Időrend", href: "#schedule" },
+            countdown: null,
+            showCapacity: false,
+            showRegistrationTeaser: false,
+            registrationCtaLabel: "",
+            registrationCtaHref: "#schedule",
+            showVolunteerCta: false,
+            showKeyFacts: true,
+            showInfoSection: false,
+            showLists: true,
+            showSchedule: true,
+            showRules: true,
+            showFaq: true,
+          };
     case "post":
-      return {
-        dateLabel,
-        timeLabel,
-        badgeLabel: "A verseny lezárult",
-        badgeTone: "neutral",
-        description: "A következő szint. Nyílt erőemelő verseny újoncoknak és versenyzőknek, IPF szabályok szerint.",
-        primaryCta: { label: "Nevezési lista", href: "#lists" },
-        secondaryCta: { label: "Prémium média csomag", href: "/premium-media" },
-        countdown: null,
-        showCapacity: false,
-        showRegistrationTeaser: false,
-        registrationCtaLabel: "",
-        registrationCtaHref: "#lists",
-        showVolunteerCta: false,
-        showKeyFacts: true,
-        showInfoSection: false,
-        showLists: true,
-        showSchedule: true,
-        showRules: true,
-        showFaq: true,
-      };
+      return locale === "en"
+        ? {
+            dateLabel,
+            timeLabel,
+            badgeLabel: "The competition has ended",
+            badgeTone: "neutral",
+            description,
+            primaryCta: { label: "Entry list", href: "#lists" },
+            secondaryCta: { label: "Premium media package", href: "/en/premium-media" },
+            countdown: null,
+            showCapacity: false,
+            showRegistrationTeaser: false,
+            registrationCtaLabel: "",
+            registrationCtaHref: "#lists",
+            showVolunteerCta: false,
+            showKeyFacts: true,
+            showInfoSection: false,
+            showLists: true,
+            showSchedule: true,
+            showRules: true,
+            showFaq: true,
+          }
+        : {
+            dateLabel,
+            timeLabel,
+            badgeLabel: "A verseny lezárult",
+            badgeTone: "neutral",
+            description,
+            primaryCta: { label: "Nevezési lista", href: "#lists" },
+            secondaryCta: { label: "Prémium média csomag", href: "/premium-media" },
+            countdown: null,
+            showCapacity: false,
+            showRegistrationTeaser: false,
+            registrationCtaLabel: "",
+            registrationCtaHref: "#lists",
+            showVolunteerCta: false,
+            showKeyFacts: true,
+            showInfoSection: false,
+            showLists: true,
+            showSchedule: true,
+            showRules: true,
+            showFaq: true,
+          };
   }
 }

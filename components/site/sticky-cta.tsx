@@ -6,9 +6,10 @@ interface StickyMobileCtaProps {
   label: string;
   sublabel: string;
   href: string;
+  ctaLabel?: string;
 }
 
-export function StickyMobileCta({ label, sublabel, href }: StickyMobileCtaProps) {
+export function StickyMobileCta({ label, sublabel, href, ctaLabel = "Nevezek" }: StickyMobileCtaProps) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
       <div className="flex items-center gap-3">
@@ -17,7 +18,7 @@ export function StickyMobileCta({ label, sublabel, href }: StickyMobileCtaProps)
           <span className="truncate text-xs text-muted-foreground">{sublabel}</span>
         </div>
         <Button asChild size="md" className="shrink-0">
-          <a href={href}>Nevezek</a>
+          <a href={href}>{ctaLabel}</a>
         </Button>
       </div>
     </div>

@@ -1,24 +1,28 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Dumbbell, Info, ArrowLeft } from "lucide-react";
 
 import { Header } from "@/components/site/header";
 import { Footer } from "@/components/site/footer";
+import { StickyMobileCta } from "@/components/site/sticky-cta";
 import { SponsorGrid } from "@/components/site/sponsor-grid";
 import { FogGlow } from "@/components/site/fog-glow";
 import { Hero } from "@/components/event/hero";
+import { KeyFacts } from "@/components/event/key-facts";
 import { RegistrationTeaser } from "@/components/event/registration-teaser";
+import { InfoSection } from "@/components/event/info-section";
+import { ListsSection } from "@/components/event/lists-section";
+import { ScheduleSection } from "@/components/event/schedule-section";
+import { RulesSection } from "@/components/event/rules-section";
 import { FeesSection } from "@/components/event/fees-section";
 import { VenueSection } from "@/components/event/venue-section";
 import { PhotoStrip } from "@/components/event/photo-strip";
 import { MoodVideoRow } from "@/components/event/mood-video";
+import { FaqSection } from "@/components/event/faq-section";
 
 import { EVENT } from "@/config/event";
-import { getPhase } from "@/lib/phase";
-
-export const revalidate = 60;
+import { getPhase, volunteersOpen } from "@/lib/phase";
+import { getHomeContent } from "@/lib/home-content";
+import { getSchedule } from "@/lib/sheets";
+import { getPublicEntrantsLists, getRegisteredCount } from "@/lib/registrations";
 
 const title = "SBD Next II – Open Powerlifting Competition | Thor Gym, Budapest, 13–14 February 2027";
 const ogTitle = "SBD Next II – Open Powerlifting Competition";
@@ -53,210 +57,108 @@ export const metadata: Metadata = {
   },
 };
 
-// This page mirrors app/page.tsx, translated. It's only fully translated for
-// the "announced" teaser phase, since that's the only phase actually live
-// right now — the rest of the Hungarian site (heat sheets, rulebook, FAQ)
-// isn't localized yet. Once registration opens, this falls back to a
-// (still real, chrome-wrapped) English guide to the Hungarian entry form,
-// same as before, rather than showing a half-translated mix.
-export default function EnglishPage() {
+// English mirror of app/page.tsx — same sections, same data, same phase
+// logic, translated. Keep this in sync whenever the Hungarian homepage
+// changes sections or copy.
+export const revalidate = 5;
+
+export default async function EnglishHomePage() {
   const phase = getPhase();
+  const content = getHomeContent(phase, "en");
 
-  if (phase === "announced") {
-    return (
-      <div className="relative min-h-screen">
-        <FogGlow />
+  const [entrants, totalRegistered, schedule] = await Promise.all([
+    getPublicEntrantsLists(),
+    getRegisteredCount(),
+    getSchedule(),
+  ]);
 
-        <Header
-          ctaLabel="Notify"
-          ctaHref="#register"
-          showVolunteerLink={false}
-          navLinks={[
-            { href: "#fees", label: "Registration", emphasized: true },
-            { href: "/en/results", label: "SBD Next I Results", wordmarkRoman: "I" },
-          ]}
-          locale="en"
-        />
-
-        <main id="main">
-          <Hero
-            dateLabel="13-14 February 2027"
-            timeLabel="Details coming soon"
-            badgeLabel="Registration and details coming soon"
-            badgeTone="neutral"
-            description="The next level. An open powerlifting competition for novice and competitive lifters, under IPF rules."
-            primaryCta={null}
-            secondaryCta={{ label: "Competition Rules", href: "/en/versenykiiras" }}
-            countdown={null}
-            capacity={null}
-            locale="en"
-          />
-
-          <div className="mx-auto max-w-6xl px-4 sm:px-8">
-            <RegistrationTeaser
-              ctaLabel="Follow @sbd.hungary on Instagram"
-              ctaHref={EVENT.social.igSbd}
-              note="We'll announce the registration details soon. Sign up to be the first to know by e-mail the moment registration opens!"
-              notifyForm
-              locale="en"
-            />
-
-            <FeesSection locale="en" />
-
-            <MoodVideoRow locale="en" />
-
-            <VenueSection locale="en" />
-          </div>
-
-          <PhotoStrip locale="en" />
-
-          <div className="mx-auto max-w-6xl px-4 sm:px-8">
-            <div className="py-12">
-              <SponsorGrid locale="en" />
-            </div>
-          </div>
-        </main>
-
-        <Footer showInvitation={false} locale="en" />
-      </div>
-    );
-  }
+  const navLinks = [
+    { href: "#fees", label: "Registration", emphasized: true },
+    content.showLists && { href: "#lists", label: "Entry list", emphasized: true },
+    content.showFaq && { href: "#faq", label: "FAQ", emphasized: true },
+    { href: "/en/results", label: "SBD Next I Results", wordmarkRoman: "I" },
+  ].filter(Boolean) as { href: string; label: string; emphasized?: boolean; wordmarkRoman?: string }[];
 
   return (
     <div className="relative min-h-screen">
+      {phase === "announced" && <FogGlow />}
+
       <Header
-        ctaLabel="Go to registration"
-        ctaHref="/#register"
-        showVolunteerLink={false}
-        navLinks={[{ href: "/en/results", label: "SBD Next I Results", wordmarkRoman: "I" }]}
+        ctaLabel={content.headerCtaLabel ?? content.primaryCta.label}
+        ctaHref={content.primaryCta.href}
+        showVolunteerLink={volunteersOpen() || phase === "closed"}
+        navLinks={navLinks}
         locale="en"
       />
 
-      <main id="main" className="mx-auto max-w-4xl px-4 pb-16 pt-10">
-        <section className="mb-8 flex flex-col gap-3">
-          <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Hungarian page
-          </Link>
-          <h1 className="text-2xl font-bold">SBD Next – English information for athletes</h1>
-          <p className="text-sm text-foreground/90">
-            This page explains the main details of the event in English. If you were sent a
-            personal English registration link, use that — it opens a registration form in
-            English with EUR pricing. Otherwise, the registration form on the main site is in
-            Hungarian only; the glossary below helps you fill it out.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            If you are unsure about anything, contact us at{" "}
-            <a href={`mailto:${EVENT.contact.email}`} className="text-primary underline">
-              {EVENT.contact.email}
-            </a>
-            .
-          </p>
-        </section>
+      <main id="main">
+        <Hero
+          dateLabel={content.dateLabel}
+          timeLabel={content.timeLabel}
+          badgeLabel={content.badgeLabel}
+          badgeTone={content.badgeTone}
+          description={content.description}
+          primaryCta={phase === "announced" ? null : content.primaryCta}
+          secondaryCta={content.secondaryCta}
+          countdown={content.countdown}
+          capacity={content.showCapacity ? { used: totalRegistered } : null}
+          capacityUnitLabel="entries"
+          locale="en"
+        />
 
-        <Card className="mb-8">
-          <CardContent className="flex flex-col gap-3 p-6 text-sm">
-            <div className="flex items-center gap-2">
-              <Dumbbell className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-base font-semibold">Event details</h2>
-            </div>
-            <ul className="flex flex-col gap-1.5 text-sm text-foreground/90">
-              <li>
-                <b>Event:</b> SBD Next {EVENT.editionRoman} – Open Powerlifting Competition
-              </li>
-              <li>
-                <b>Location:</b> {EVENT.venue.name}, Budapest ({EVENT.venue.address})
-              </li>
-              <li>
-                <b>Format:</b> Full power (Squat, Bench Press, Deadlift), IPF-style rules
-              </li>
-              <li>
-                <b>Scoring:</b> Based on IPF Points (no weight classes)
-              </li>
-              <li>
-                <b>Registration:</b> your spot is confirmed only after successful payment.
-              </li>
-              <li>
-                <b>Waitlist:</b> if the meet is full, new athletes are placed on a waitlist and
-                contacted individually.
-              </li>
-            </ul>
-          </CardContent>
-        </Card>
+        {content.showKeyFacts && <KeyFacts locale="en" />}
 
-        <Card className="mb-8">
-          <CardContent className="flex flex-col gap-4 p-6 text-sm">
-            <div className="flex items-center gap-2">
-              <Info className="size-4 text-primary" aria-hidden="true" />
-              <h2 className="text-base font-semibold">How to fill out the Hungarian registration form</h2>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Below: the original Hungarian label → its English meaning. Fields marked{" "}
-              <span className="text-primary">*</span> are required.
-            </p>
-            <div className="flex flex-col gap-3 text-sm">
-              <div>
-                <b>Vezetéknév *</b> – Last name / family name
-              </div>
-              <div>
-                <b>Keresztnév *</b> – First name / given name
-              </div>
-              <div>
-                <b>E-mail *</b> – Your contact e-mail address (used for all communication)
-              </div>
-              <div>
-                <b>Egyesület / Klub</b> – Club / team (optional)
-              </div>
-              <div>
-                <b>Születési év *</b> – Year of birth (4 digits, e.g. 1995)
-              </div>
-              <div>
-                <b>Nem *</b> – Sex (&quot;Nő&quot; = female, &quot;Férfi&quot; = male)
-              </div>
-              <div>
-                <b>Tehetségkutató / Versenyzői *</b> – Division: <b>Tehetségkutató</b> = Rookie (no
-                national championships yet), <b>Versenyzői</b> = Lifter (national-level experience)
-              </div>
-              <div>
-                <b>Testsúly / nevezési súlyok *</b> – Planned bodyweight and opening attempts (kg)
-                for squat, bench press and deadlift. Keep them realistic — used for flight
-                planning.
-              </div>
-              <div>
-                <b>Póló fazon / méret *</b> – T-shirt cut (women&apos;s / men&apos;s) and size
-                (XS–4XL). Only required if you chose the Entry + shirt package. The shirt is
-                unique and name-printed.
-              </div>
-              <div>
-                <b>Prémium média csomag</b> – Optional add-on: at least 3 photos and 3 videos, of
-                your best attempt on each lift.
-              </div>
-              <div>
-                <b>Hozzájárulok…</b> – Consent checkbox: data processing, meet rules, and that
-                registration becomes final only after payment.
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
+          {content.showRegistrationTeaser && (
+            <RegistrationTeaser
+              ctaLabel={content.registrationCtaLabel}
+              ctaHref={content.registrationCtaHref}
+              note={content.registrationNote}
+              earlyAccessNote={content.earlyAccessNote}
+              notifyForm={phase === "announced"}
+              locale="en"
+            />
+          )}
 
-        <section className="flex flex-col items-center gap-3 text-center text-sm">
-          <p className="text-foreground/90">
-            No personal English link? When ready, go to the main page and complete the (Hungarian)
-            registration form using the glossary above. If you end up on the waitlist, you will be
-            contacted by e-mail before you have to pay.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg">
-              <Link href="/#register">Go to registration form</Link>
-            </Button>
-            <Button asChild variant="secondary">
-              <Link href="/">Back to Hungarian landing page</Link>
-            </Button>
+          {content.showLists && <ListsSection data={entrants} updatedLabel="Updates every minute" locale="en" />}
+
+          {content.showInfoSection && <InfoSection locale="en" />}
+
+          {content.showSchedule && <ScheduleSection rows={schedule} locale="en" />}
+
+          {content.showRules && <RulesSection locale="en" />}
+
+          <FeesSection locale="en" />
+
+          <MoodVideoRow locale="en" />
+
+          <VenueSection locale="en" />
+        </div>
+
+        <PhotoStrip locale="en" />
+
+        <div className="mx-auto max-w-6xl px-4 sm:px-8">
+          {content.showFaq && <FaqSection locale="en" />}
+
+          <div className="py-12">
+            <SponsorGrid locale="en" />
           </div>
-        </section>
+        </div>
       </main>
 
-      <Footer locale="en" />
+      <Footer showInvitation locale="en" />
+
+      {phase === "registration" && (
+        <>
+          <div className="h-20 lg:hidden" aria-hidden="true" />
+          <StickyMobileCta
+            label="Registration open"
+            sublabel={`${Math.max(EVENT.registration.capacity - totalRegistered, 0)} spots left`}
+            href="/en/nevezes"
+            ctaLabel="Register"
+          />
+        </>
+      )}
     </div>
   );
 }
