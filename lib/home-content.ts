@@ -48,9 +48,9 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
   const dateLabel =
     secondDay && !secondDay.confirmed
       ? locale === "en"
-        ? `${formatDate(firstDay.date)} (day 2 depends on entry numbers)`
+        ? `${formatDate(firstDay.date, "en")} (day 2 depends on entry numbers)`
         : `${formatDate(firstDay.date)} (2. nap a nevezői létszámtól függ)`
-      : formatDateRange(EVENT.days);
+      : formatDateRange(EVENT.days, locale);
   const timeLabel = `${firstDay.start}–${firstDay.end}`;
   const description = DESCRIPTION[locale];
 
