@@ -55,7 +55,12 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
   const description = DESCRIPTION[locale];
 
   const volunteersLive = volunteersOpen();
-  const registrationHref = locale === "en" ? "/en/nevezes" : "/nevezes";
+  // /en/nevezes (the English wizard) is gated behind a FOREIGN_INVITE_CODES
+  // invite code (see app/api/register/route.ts) — without one it shows a
+  // "registration hasn't started" notice. Until that gate is lifted for the
+  // general public, point everyone arriving via /en at the real (Hungarian)
+  // registration form, same as before this page was rebuilt.
+  const registrationHref = "/nevezes";
   const invitationHref = EVENT.docs.invitation;
 
   switch (phase) {

@@ -154,7 +154,7 @@ export default async function EnglishHomePage() {
           <StickyMobileCta
             label="Registration open"
             sublabel={`${Math.max(EVENT.registration.capacity - totalRegistered, 0)} spots left`}
-            href="/en/nevezes"
+            href="/nevezes"
             ctaLabel="Register"
           />
         </>

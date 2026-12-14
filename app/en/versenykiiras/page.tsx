@@ -37,7 +37,7 @@ export default function VersenykiirasEnPage() {
     <div className="relative min-h-screen">
       <Header
         ctaLabel={phase === "announced" ? "Notify me" : "Register"}
-        ctaHref={phase === "announced" ? "/en#register" : "/en/nevezes"}
+        ctaHref={phase === "announced" ? "/en#register" : "/nevezes"}
         showVolunteerLink={volunteersOpen() || phase === "closed"}
         navLinks={[{ href: "/en", label: "SBD Next II" }]}
         locale="en"
