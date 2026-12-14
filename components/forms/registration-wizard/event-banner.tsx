@@ -1,8 +1,13 @@
 import Image from "next/image";
 
 import { EVENT } from "@/config/event";
-import { formatDateRange } from "@/lib/format";
+import { formatDate, formatDateRange } from "@/lib/format";
 import type { RegistrationLocale } from "@/lib/validation/registration";
+
+const DEADLINE_LABEL = {
+  hu: (date: string) => `Nevezési határidő: ${date}`,
+  en: (date: string) => `Registration deadline: ${date}`,
+} as const;
 
 // The registration wizard is a focused, logo-free funnel by design (one
 // task per screen) — this is the one place it borrows the homepage's "this
@@ -43,6 +48,11 @@ export function EventBanner({ locale = "hu" }: { locale?: RegistrationLocale } =
             {formatDateRange(EVENT.days, locale)} · {EVENT.venue.name}
           </p>
         </div>
+      </div>
+      <div className="border-t border-border bg-primary/10 px-4 py-2 text-center">
+        <span className="text-xs font-bold text-primary sm:text-sm">
+          {DEADLINE_LABEL[locale](formatDate(EVENT.registration.publicDeadline, locale))}
+        </span>
       </div>
     </div>
   );

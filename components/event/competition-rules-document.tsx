@@ -3,13 +3,13 @@ import { ShieldCheck, Trophy, MapPin, Gavel, Users, Gift, Flag } from "lucide-re
 import { Card, CardContent } from "@/components/ui/card";
 import { WeightClassTable } from "@/components/event/weight-class-table";
 import { EVENT } from "@/config/event";
-import { formatHUF } from "@/lib/format";
+import { formatHUF, formatDate } from "@/lib/format";
 
 // Branded rendering of Miki's "SBD Next II versenykiírás" draft (uploaded
 // 2026-10-31), with the entry fee pulled live from EVENT.fees instead of the
-// draft's placeholder figure, and no fixed nevezési határidő stated — the
-// registration opening/closing schedule isn't final yet, so this page never
-// hardcodes a date for it.
+// draft's placeholder figure. The nevezési határidő (registration deadline)
+// now comes from EVENT.registration.publicDeadline, set by the organiser
+// 2026-12-14 — see that field's comment in config/event.ts.
 
 function DocSection({
   icon: Icon,
@@ -202,8 +202,7 @@ export function CompetitionRulesDocument() {
           <strong>Prémium média csomag</strong> (extra rendelhető, a nevezéshez): +{amount(EVENT.fees.premiumMedia)}
         </p>
         <p>
-          A nevezés menetéről és a pontos nevezési határidőről a honlapon tájékoztatunk, amint a nevezés
-          megnyílik.
+          <strong>Nevezési határidő:</strong> {formatDate(EVENT.registration.publicDeadline)}
         </p>
         <p>
           Figyelem: a versenyre csak korlátozott nevezés elérhető, az „aki hamarabb jön&rdquo; elv alapján. A rendszer
