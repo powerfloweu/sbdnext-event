@@ -55,12 +55,13 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
   const description = DESCRIPTION[locale];
 
   const volunteersLive = volunteersOpen();
-  // /en/nevezes (the English wizard) is gated behind a FOREIGN_INVITE_CODES
-  // invite code (see app/api/register/route.ts) — without one it shows a
-  // "registration hasn't started" notice. Until that gate is lifted for the
-  // general public, point everyone arriving via /en at the real (Hungarian)
-  // registration form, same as before this page was rebuilt.
-  const registrationHref = "/nevezes";
+  // D, 2026-12-14: the English wizard (/en/nevezes) should be open to any
+  // English-speaking visitor, no personal invite code required — the
+  // FOREIGN_INVITE_CODES check in app/api/register/route.ts still exists
+  // for a group D invites ahead of the public opening, but no longer gates
+  // the page itself once registration is actually open (see
+  // app/en/nevezes/page.tsx).
+  const registrationHref = locale === "en" ? "/en/nevezes" : "/nevezes";
   const invitationHref = EVENT.docs.invitation;
 
   switch (phase) {
