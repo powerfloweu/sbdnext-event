@@ -177,11 +177,16 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             showRules: false,
             showFaq: false,
           };
-    case "registration":
-      // No public deadline for now (organiser, 2026-11-12): don't show a
-      // date or a countdown toward EVENT.registration.closesAt here — see
-      // that field's comment in config/event.ts. A deadline can be
-      // announced later by giving this phase a badge/countdown again.
+    case "registration": {
+      // Public deadline announced by the organiser 2026-12-14 (supersedes
+      // the 2026-11-12 "no deadline for now" decision). Shown as a
+      // countdown in the Hero plus a plain-date note right by the
+      // registration CTA — see config/event.ts's publicDeadline comment
+      // for why this is separate from the closesAt gate.
+      const deadlineNote =
+        locale === "en"
+          ? `Registration deadline: ${formatDate(EVENT.registration.publicDeadline, "en")}.`
+          : `Nevezési határidő: ${formatDate(EVENT.registration.publicDeadline)}`;
       return locale === "en"
         ? {
             dateLabel,
@@ -191,9 +196,10 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             description,
             primaryCta: { label: "Register", href: registrationHref },
             secondaryCta: { label: "Competition invitation (PDF)", href: invitationHref },
-            countdown: null,
+            countdown: { target: EVENT.registration.publicDeadline, label: "Registration deadline" },
             showCapacity: true,
             showRegistrationTeaser: true,
+            registrationNote: deadlineNote,
             registrationCtaLabel: "Start registration",
             registrationCtaHref: registrationHref,
             showVolunteerCta: false,
@@ -215,12 +221,13 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             description,
             primaryCta: { label: "Nevezek", href: registrationHref },
             secondaryCta: { label: "Versenykiírás (PDF)", href: invitationHref },
-            countdown: null,
+            countdown: { target: EVENT.registration.publicDeadline, label: "Nevezési határidő" },
             // Back on (2026-11-16): were briefly off right as registration opened
             // because both still read last year's stale Google Sheets CSV feed.
             // Now wired to the real Supabase registrations via lib/registrations.ts.
             showCapacity: true,
             showRegistrationTeaser: true,
+            registrationNote: deadlineNote,
             registrationCtaLabel: "Nevezés indítása",
             registrationCtaHref: registrationHref,
             showVolunteerCta: false,
@@ -234,6 +241,7 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             showRules: true,
             showFaq: true,
           };
+    }
     case "closed":
       return locale === "en"
         ? {

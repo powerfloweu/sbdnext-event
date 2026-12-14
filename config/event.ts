@@ -51,6 +51,14 @@ export const EVENT = {
     // displays this value publicly (see lib/home-content.ts and
     // components/event/info-section.tsx) until a real deadline is set.
     closesAt: "2027-02-12T23:59:00+01:00",
+    // Public registration deadline, set by the organiser 2026-12-14
+    // (supersedes the 2026-11-12 "no deadline yet" decision — see
+    // lib/home-content.ts and the versenykiírás pages for where this is
+    // shown). Display-only: it does NOT gate /api/register or getPhase()
+    // — closesAt above still does that, and stays untouched so
+    // registration keeps accepting entries past this date unless the
+    // organiser explicitly asks to wire this in as the real cutoff.
+    publicDeadline: "2026-12-31T23:59:00+01:00",
     capacity: 220,
     waitlist: true,
     minBirthYear: 1927,
