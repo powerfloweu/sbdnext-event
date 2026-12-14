@@ -5,8 +5,13 @@ import { AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { RegistrationWizard } from "@/components/forms/registration-wizard/registration-wizard";
+import { EarlyAccessGate } from "@/components/forms/early-access-gate";
+import { AdminTestBanner } from "@/components/admin/admin-test-banner";
+import { EVENT } from "@/config/event";
+import { getPhase } from "@/lib/phase";
+import { isAdminTestActive } from "@/lib/admin-test";
 
-export const revalidate = 0;
+export const revalidate = 60;
 
 const title = "SBD Next II – Registration";
 const description = "Register for SBD Next II, 13–14 February 2027 at Thor Gym, Budapest.";
@@ -29,15 +34,19 @@ export const metadata: Metadata = {
   },
 };
 
-// English registration, gated by a secret invite code (?code=...) given out
-// by D to a specific invited group (e.g. foreign athletes) ahead of the
-// public opening — see app/api/register/route.ts's isValidInviteCode and
-// the project thread "Ellenőrizni az angol nevezési flót" (2026-11-04). The
-// code is re-checked server-side on submit; this page only decides whether
-// to show the form at all. No code in the URL → treated the same as
-// registration not being open yet, same spirit as app/nevezes/page.tsx's
-// ClosedNotice (no dates, no hint of what's coming).
-function NotOpenNotice() {
+// English counterpart of app/nevezes/page.tsx — same phase gating, same
+// admin-test / early-access handling, so it mirrors the Hungarian page
+// exactly instead of special-casing English visitors. The only English-only
+// extra is the optional `?code=...` invite code (still honoured, for a
+// group D invites ahead of the public opening — see
+// app/api/register/route.ts's isValidInviteCode), but it's no longer
+// required to see the wizard once registration is actually open (D,
+// 2026-12-14: anyone should be able to register in English, no personal
+// link needed).
+function ClosedNotice() {
+  const phase = getPhase();
+  const heading = phase === "closed" || phase === "live" || phase === "post" ? "Registration has closed." : "Registration hasn't started yet.";
+
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-6 px-4 py-16 text-center">
       <Image
@@ -48,7 +57,7 @@ function NotOpenNotice() {
         className="size-12 object-contain"
       />
       <AlertCircle className="size-10 text-primary" aria-hidden="true" />
-      <h1 className="text-2xl font-bold">Registration hasn&apos;t started yet.</h1>
+      <h1 className="text-2xl font-bold">{heading}</h1>
       <Button asChild variant="secondary">
         <Link href="/en">Back to the homepage</Link>
       </Button>
@@ -62,9 +71,23 @@ export default async function EnglishRegisterPage({
   searchParams: Promise<{ code?: string }>;
 }) {
   const { code } = await searchParams;
+  const phase = getPhase();
 
-  if (!code) {
-    return <NotOpenNotice />;
+  if (phase !== "registration" && (await isAdminTestActive())) {
+    return (
+      <>
+        <AdminTestBanner />
+        <RegistrationWizard locale="en" isAdminTest inviteCode={code} />
+      </>
+    );
+  }
+
+  if (phase === "early-access" && !code) {
+    return <EarlyAccessGate opensAt={EVENT.registration.opensAt} locale="en" />;
+  }
+
+  if (phase !== "registration" && phase !== "early-access" && !code) {
+    return <ClosedNotice />;
   }
 
   return <RegistrationWizard locale="en" inviteCode={code} />;

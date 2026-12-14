@@ -56,7 +56,7 @@ export default async function EnglishThankYouPage({
           <Link href="/en">Back to the homepage</Link>
         </Button>
         <Button asChild>
-          <Link href={`/weight?rid=${rid ?? ""}`}>Update bodyweight</Link>
+          <Link href={`/en/weight?rid=${rid ?? ""}`}>Update bodyweight</Link>
         </Button>
       </div>
     </div>

@@ -10,12 +10,51 @@ import { formatKg } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { EntrantCategory, EntrantRow } from "@/lib/registrations";
 
-const TAB_LABELS: Record<EntrantCategory, string> = {
-  ujoncNoi: "Tehetségkutató – Nők",
-  ujoncFerfi: "Tehetségkutató – Férfiak",
-  versenyzoNoi: "Versenyzői – Nők",
-  versenyzoFerfi: "Versenyzői – Férfiak",
+const TAB_LABELS: Record<"hu" | "en", Record<EntrantCategory, string>> = {
+  hu: {
+    ujoncNoi: "Tehetségkutató – Nők",
+    ujoncFerfi: "Tehetségkutató – Férfiak",
+    versenyzoNoi: "Versenyzői – Nők",
+    versenyzoFerfi: "Versenyzői – Férfiak",
+  },
+  en: {
+    ujoncNoi: "Rookie – Women",
+    ujoncFerfi: "Rookie – Men",
+    versenyzoNoi: "Lifter – Women",
+    versenyzoFerfi: "Lifter – Men",
+  },
 };
+
+const STRINGS = {
+  hu: {
+    eyebrow: "Nevezési listák",
+    title: "Ki nevezett eddig?",
+    description: (updatedLabel: string) =>
+      `${updatedLabel} · rendezhető nevezési total vagy IPF pont szerint. Az eredményhirdetés IPF pontszám alapján történik, súlycsoportok nélkül.`,
+    empty: "Még nincs aktív nevezés ebben a kategóriában.",
+    sortLabel: "Rendezés:",
+    sortTotal: "Total",
+    sortPoints: "IPF pont",
+    colName: "Név",
+    colClub: "Egyesület",
+    colTotal: "Nevezési total",
+    colPoints: "IPF pont",
+  },
+  en: {
+    eyebrow: "Entry lists",
+    title: "Who's registered so far?",
+    description: (updatedLabel: string) =>
+      `${updatedLabel} · sortable by entry total or IPF points. Placings are decided by IPF points, with no weight classes.`,
+    empty: "No active entries in this category yet.",
+    sortLabel: "Sort:",
+    sortTotal: "Total",
+    sortPoints: "IPF points",
+    colName: "Name",
+    colClub: "Club",
+    colTotal: "Entry total",
+    colPoints: "IPF points",
+  },
+} as const;
 
 const TAB_ORDER: EntrantCategory[] = [
   "ujoncNoi",
@@ -30,6 +69,7 @@ type SortDir = "asc" | "desc";
 interface ListsSectionProps {
   data: Record<EntrantCategory, EntrantRow[]>;
   updatedLabel: string;
+  locale?: "hu" | "en";
 }
 
 function formatPoints(value: number): string {
@@ -71,12 +111,15 @@ function LeaderboardTable({
   sortKey,
   sortDir,
   onSort,
+  locale = "hu",
 }: {
   rows: EntrantRow[];
   sortKey: SortKey;
   sortDir: SortDir;
   onSort: (key: SortKey) => void;
+  locale?: "hu" | "en";
 }) {
+  const t = STRINGS[locale];
   const sorted = useMemo(() => {
     const copy = [...rows];
     copy.sort((a, b) => (sortDir === "asc" ? a[sortKey] - b[sortKey] : b[sortKey] - a[sortKey]));
@@ -86,9 +129,7 @@ function LeaderboardTable({
   if (rows.length === 0) {
     return (
       <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">
-          Még nincs aktív nevezés ebben a kategóriában.
-        </CardContent>
+        <CardContent className="p-6 text-sm text-muted-foreground">{t.empty}</CardContent>
       </Card>
     );
   }
@@ -97,9 +138,9 @@ function LeaderboardTable({
     <Card className="overflow-hidden">
       {/* Mobile: stacked cards, with a sort toggle above since there's no table header to click */}
       <div className="flex items-center gap-3 border-b border-border px-4 py-2 text-xs md:hidden">
-        <span className="text-muted-foreground">Rendezés:</span>
-        <SortButton label="Total" active={sortKey === "total"} dir={sortDir} onClick={() => onSort("total")} />
-        <SortButton label="IPF pont" active={sortKey === "points"} dir={sortDir} onClick={() => onSort("points")} />
+        <span className="text-muted-foreground">{t.sortLabel}</span>
+        <SortButton label={t.sortTotal} active={sortKey === "total"} dir={sortDir} onClick={() => onSort("total")} />
+        <SortButton label={t.sortPoints} active={sortKey === "points"} dir={sortDir} onClick={() => onSort("points")} />
       </div>
       <div className="flex flex-col divide-y divide-border md:hidden">
         {sorted.map((row, idx) => (
@@ -126,11 +167,11 @@ function LeaderboardTable({
         <thead>
           <tr className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <th className="w-14 px-4 py-3">#</th>
-            <th className="px-4 py-3">Név</th>
-            <th className="px-4 py-3">Egyesület</th>
+            <th className="px-4 py-3">{t.colName}</th>
+            <th className="px-4 py-3">{t.colClub}</th>
             <th className="px-4 py-3 text-right">
               <SortButton
-                label="Nevezési total"
+                label={t.colTotal}
                 active={sortKey === "total"}
                 dir={sortDir}
                 onClick={() => onSort("total")}
@@ -139,7 +180,7 @@ function LeaderboardTable({
             </th>
             <th className="px-4 py-3 text-right">
               <SortButton
-                label="IPF pont"
+                label={t.colPoints}
                 active={sortKey === "points"}
                 dir={sortDir}
                 onClick={() => onSort("points")}
@@ -168,10 +209,12 @@ function LeaderboardTable({
   );
 }
 
-export function ListsSection({ data, updatedLabel }: ListsSectionProps) {
+export function ListsSection({ data, updatedLabel, locale = "hu" }: ListsSectionProps) {
   const [active, setActive] = useState<EntrantCategory>("ujoncNoi");
   const [sortKey, setSortKey] = useState<SortKey>("total");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const t = STRINGS[locale];
+  const tabLabels = TAB_LABELS[locale];
 
   const handleSort = (key: SortKey) => {
     if (key === sortKey) {
@@ -183,18 +226,12 @@ export function ListsSection({ data, updatedLabel }: ListsSectionProps) {
   };
 
   return (
-    <Section
-      id="lists"
-      icon={Trophy}
-      eyebrow="Nevezési listák"
-      title="Ki nevezett eddig?"
-      description={`${updatedLabel} · rendezhető nevezési total vagy IPF pont szerint. Az eredményhirdetés IPF pontszám alapján történik, súlycsoportok nélkül.`}
-    >
+    <Section id="lists" icon={Trophy} eyebrow={t.eyebrow} title={t.title} description={t.description(updatedLabel)}>
       <Tabs value={active} onValueChange={(v) => setActive(v as EntrantCategory)}>
         <TabsList className="mb-4">
           {TAB_ORDER.map((cat) => (
             <TabsTrigger key={cat} value={cat}>
-              {TAB_LABELS[cat]}
+              {tabLabels[cat]}
               <span className="ml-1 rounded-full bg-black/15 px-1.5 text-xs">
                 {data[cat]?.length ?? 0}
               </span>
@@ -203,7 +240,13 @@ export function ListsSection({ data, updatedLabel }: ListsSectionProps) {
         </TabsList>
         {TAB_ORDER.map((cat) => (
           <TabsContent key={cat} value={cat}>
-            <LeaderboardTable rows={data[cat] ?? []} sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+            <LeaderboardTable
+              rows={data[cat] ?? []}
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={handleSort}
+              locale={locale}
+            />
           </TabsContent>
         ))}
       </Tabs>
