@@ -27,6 +27,12 @@ const STRINGS = {
   },
 } as const;
 
+// Same role labels as app/en/premium-media/page.tsx's ROLE_EN.
+const ROLE_EN: Record<string, string> = {
+  Fotós: "Photographer",
+  Videós: "Videographer",
+};
+
 // Same SBD Next 1 footage as the homepage's ambient MoodVideoRow, but here
 // it's the actual preview of what a Premium Media buyer gets — so unlike
 // the homepage version it keeps Mux's default controls (play/pause,
@@ -73,7 +79,9 @@ export function PremiumMediaPreview({ locale = "hu" }: { locale?: RegistrationLo
               />
               <div className="min-w-0 text-xs">
                 <div className="truncate font-semibold text-foreground">{member.name}</div>
-                <div className="truncate text-muted-foreground">{member.role}</div>
+                <div className="truncate text-muted-foreground">
+                  {locale === "en" ? ROLE_EN[member.role] ?? member.role : member.role}
+                </div>
               </div>
             </div>
           ))}
