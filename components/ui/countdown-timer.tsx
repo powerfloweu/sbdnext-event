@@ -3,13 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { getTimeLeft, pad2, type TimeLeft } from "@/lib/format";
 
+const DAY_LABEL = { hu: "nap", en: "days" } as const;
+
 interface CountdownTimerProps {
   target: Date | string;
   className?: string;
   doneLabel?: string;
+  locale?: "hu" | "en";
 }
 
-export function CountdownTimer({ target, className, doneLabel }: CountdownTimerProps) {
+export function CountdownTimer({ target, className, doneLabel, locale = "hu" }: CountdownTimerProps) {
   const targetDate = useMemo(
     () => (typeof target === "string" ? new Date(target) : target),
     [target]
@@ -48,7 +51,7 @@ export function CountdownTimer({ target, className, doneLabel }: CountdownTimerP
 
   return (
     <span className={className}>
-      {timeLeft.days > 0 && <span>{timeLeft.days} nap </span>}
+      {timeLeft.days > 0 && <span>{timeLeft.days} {DAY_LABEL[locale]} </span>}
       <span>
         {pad2(timeLeft.hours)}:{pad2(timeLeft.minutes)}:{pad2(timeLeft.seconds)}
       </span>

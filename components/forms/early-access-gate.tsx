@@ -202,7 +202,7 @@ export function EarlyAccessGate({ opensAt, locale = "hu" }: EarlyAccessGateProps
       <Card>
         <CardContent className="flex flex-col gap-1 p-5">
           <span className="eyebrow">{t.countdownEyebrow}</span>
-          <CountdownTimer target={opensAt} className="font-display text-3xl font-bold tabular-nums" />
+          <CountdownTimer target={opensAt} className="font-display text-3xl font-bold tabular-nums" locale={locale} />
         </CardContent>
       </Card>
     </div>
