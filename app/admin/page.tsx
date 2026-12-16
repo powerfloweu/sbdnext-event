@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { RegistrationFlowchart } from "@/components/admin/registration-flowchart";
 import { WeightClassStats } from "@/components/admin/weight-class-stats";
+import { ShirtDistributionAdmin } from "@/components/admin/shirt-distribution";
 import { ResultsAdmin } from "@/components/admin/results-admin";
 import { AdminTabs } from "@/components/admin/admin-tabs";
 import { FeedbackAnalysis } from "@/components/admin/feedback-analysis";
@@ -17,6 +18,7 @@ import { PrivacyNoticeAdmin, type PrivacyNoticeRow } from "@/components/admin/pr
 import { DEFAULT_PRIVACY_NOTICE, type PrivacyLocale } from "@/lib/privacy-notice";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getSupabaseServerAuth } from "@/lib/supabase/server-auth";
+import { getShirtDistribution } from "@/lib/shirt-distribution";
 import { formatHUF, formatEUR, formatKg } from "@/lib/format";
 import {
   updateRegistrationStatus,
@@ -257,6 +259,7 @@ export default async function AdminPage({
     { data: testRegistrations },
     { data: priorYearSample },
     { data: privacyNoticeRows },
+    shirtDistribution,
   ] = await Promise.all([
     regQuery.range(regFrom, regTo).returns<RegistrationRow[]>(),
     notifyQuery.range(notifyFrom, notifyTo).returns<NotifySignupRow[]>(),
@@ -310,6 +313,7 @@ export default async function AdminPage({
     // yet on this environment — same degrade-gracefully pattern as the rest
     // of this page when a table isn't there.
     admin.from("privacy_notice").select("*").returns<PrivacyNoticeRow[]>(),
+    getShirtDistribution(),
   ]);
 
   const rows = registrations ?? [];
@@ -721,6 +725,12 @@ export default async function AdminPage({
   );
   const privacyTab = <PrivacyNoticeAdmin rows={privacyRows} />;
 
+  const shirtsTab = (
+    <ShirtDistributionAdmin
+      initial={shirtDistribution ?? { updatedAt: new Date().toISOString(), total: 0, ferfi: 0, noi: 0, bySize: [], people: [] }}
+    />
+  );
+
   const feedbackTab = (
     <section>
       <FeedbackAnalysis sbdNext1Rows={sbdNext1Feedback} newsletterCount={(feedbackSignups ?? []).length} />
@@ -788,6 +798,7 @@ export default async function AdminPage({
         results={<ResultsAdmin />}
         testRegistration={testTab}
         privacyNotice={privacyTab}
+        shirts={shirtsTab}
       />
     </div>
   );
