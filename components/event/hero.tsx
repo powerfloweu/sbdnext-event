@@ -168,6 +168,7 @@ export function Hero({
                     <CountdownTimer
                       target={countdown.target}
                       className="font-display text-3xl font-bold tabular-nums text-foreground sm:text-4xl"
+                      locale={locale}
                     />
                   </div>
                 )}
