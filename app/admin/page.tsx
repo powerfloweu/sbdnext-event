@@ -349,7 +349,10 @@ export default async function AdminPage({
   ].sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
 
   const allStats = statsRows ?? [];
-  const totalRegistrations = allStats.length;
+  // The overview card should reflect active entrants, not lemondott (cancelled)
+  // rows that are kept in the table for history (D, 2026-12-18: 97 shown vs. 82
+  // actual included 15 cancelled registrations).
+  const totalRegistrations = allStats.filter((r) => r.status !== "cancelled").length;
   const totalPaid = allStats.filter((r) => r.status === "paid").length;
   const paidRows = allStats.filter((r) => r.status === "paid");
   const paidTotalHuf = paidRows.filter((r) => r.currency !== "EUR").reduce((sum, r) => sum + r.total_fee, 0);
