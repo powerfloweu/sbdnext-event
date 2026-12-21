@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { RegistrationFlowchart } from "@/components/admin/registration-flowchart";
 import { WeightClassStats } from "@/components/admin/weight-class-stats";
+import { ShirtDistributionAdmin } from "@/components/admin/shirt-distribution";
 import { ResultsAdmin } from "@/components/admin/results-admin";
 import { AdminTabs } from "@/components/admin/admin-tabs";
 import { FeedbackAnalysis } from "@/components/admin/feedback-analysis";
@@ -17,10 +18,12 @@ import { PrivacyNoticeAdmin, type PrivacyNoticeRow } from "@/components/admin/pr
 import { DEFAULT_PRIVACY_NOTICE, type PrivacyLocale } from "@/lib/privacy-notice";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getSupabaseServerAuth } from "@/lib/supabase/server-auth";
+import { getShirtDistribution } from "@/lib/shirt-distribution";
 import { formatHUF, formatEUR, formatKg, formatAdminDateTime, formatAdminDateTimeShort } from "@/lib/format";
 import {
   updateRegistrationStatus,
   resendRegistrationEmail,
+  sendPaymentReminderEmailAction,
   sendEarlyAccessNotificationsNow,
   sendRegistrationOpenNotificationsNow,
 } from "./actions";
@@ -254,6 +257,7 @@ export default async function AdminPage({
     { data: testRegistrations },
     { data: priorYearSample },
     { data: privacyNoticeRows },
+    shirtDistribution,
   ] = await Promise.all([
     regQuery.range(regFrom, regTo).returns<RegistrationRow[]>(),
     notifyQuery.range(notifyFrom, notifyTo).returns<NotifySignupRow[]>(),
@@ -307,6 +311,7 @@ export default async function AdminPage({
     // yet on this environment — same degrade-gracefully pattern as the rest
     // of this page when a table isn't there.
     admin.from("privacy_notice").select("*").returns<PrivacyNoticeRow[]>(),
+    getShirtDistribution(),
   ]);
 
   const rows = registrations ?? [];
@@ -342,7 +347,10 @@ export default async function AdminPage({
   ].sort((a, b) => (b.submittedAt ?? "").localeCompare(a.submittedAt ?? ""));
 
   const allStats = statsRows ?? [];
-  const totalRegistrations = allStats.length;
+  // The overview card should reflect active entrants, not lemondott (cancelled)
+  // rows that are kept in the table for history (D, 2026-12-18: 97 shown vs. 82
+  // actual included 15 cancelled registrations).
+  const totalRegistrations = allStats.filter((r) => r.status !== "cancelled").length;
   const totalPaid = allStats.filter((r) => r.status === "paid").length;
   const paidRows = allStats.filter((r) => r.status === "paid");
   const paidTotalHuf = paidRows.filter((r) => r.currency !== "EUR").reduce((sum, r) => sum + r.total_fee, 0);
@@ -528,6 +536,21 @@ export default async function AdminPage({
                                 Email újraküldése
                               </Button>
                             </form>
+                            {r.status === "pending_payment" && (
+                              <form action={sendPaymentReminderEmailAction}>
+                                <input type="hidden" name="id" value={r.id} />
+                                <input type="hidden" name="redirectTo" value={redirectTo} />
+                                <Button
+                                  type="submit"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 px-2.5 text-xs"
+                                  title="Fizetési emlékeztető küldése, benne egy linkkel, ami egyenesen egy friss Stripe fizetési oldalra visz"
+                                >
+                                  Fizetési emlékeztető
+                                </Button>
+                              </form>
+                            )}
                             {r.face_photo_path && (
                               <a
                                 href={`/api/admin/face-photo/${r.id}`}
@@ -703,6 +726,12 @@ export default async function AdminPage({
   );
   const privacyTab = <PrivacyNoticeAdmin rows={privacyRows} />;
 
+  const shirtsTab = (
+    <ShirtDistributionAdmin
+      initial={shirtDistribution ?? { updatedAt: new Date().toISOString(), total: 0, ferfi: 0, noi: 0, bySize: [], people: [] }}
+    />
+  );
+
   const feedbackTab = (
     <section>
       <FeedbackAnalysis sbdNext1Rows={sbdNext1Feedback} newsletterCount={(feedbackSignups ?? []).length} />
@@ -770,6 +799,7 @@ export default async function AdminPage({
         results={<ResultsAdmin />}
         testRegistration={testTab}
         privacyNotice={privacyTab}
+        shirts={shirtsTab}
       />
     </div>
   );

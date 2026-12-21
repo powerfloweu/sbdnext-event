@@ -20,26 +20,34 @@ import { VolunteerCta } from "@/components/event/volunteer-cta";
 import { EVENT } from "@/config/event";
 import { getPhase, volunteersOpen } from "@/lib/phase";
 import { getHomeContent } from "@/lib/home-content";
-import { getAllLeaderboards, getSchedule } from "@/lib/sheets";
+import { getSchedule } from "@/lib/sheets";
+import { getPublicEntrantsLists, getRegisteredCount } from "@/lib/registrations";
 
-export const revalidate = 60;
+// D (2026-11-16): the entrant counter/list must reflect a new registration
+// within a few seconds, not sit behind the previous 60s ISR window — short
+// enough to feel live during the registration rush, still cached briefly
+// so a page load doesn't hit Supabase on every single request.
+export const revalidate = 5;
 
 export default async function HomePage() {
   const phase = getPhase();
   const content = getHomeContent(phase);
 
-  const [leaderboards, schedule] = await Promise.all([getAllLeaderboards(), getSchedule()]);
+  const [entrants, totalRegistered, schedule] = await Promise.all([
+    getPublicEntrantsLists(),
+    getRegisteredCount(),
+    getSchedule(),
+  ]);
 
-  const totalRegistered = Object.values(leaderboards).reduce((sum, rows) => sum + rows.length, 0);
-
+  // D (2026-11-16): nav should read Nevezés, Nevezési lista, GYIK, Eredmények
+  // — all in the same bold display font as the logo wordmark, nothing else
+  // (dropped "Infók"/"Időrend": both already off, and D said nothing else fits).
   const navLinks = [
-    content.showInfoSection && { href: "#info", label: "Infók" },
-    content.showLists && { href: "#lists", label: "Nevezési lista" },
-    content.showSchedule && { href: "#schedule", label: "Időrend" },
     { href: "#fees", label: "Nevezés", emphasized: true },
-    content.showFaq && { href: "#faq", label: "GYIK" },
+    content.showLists && { href: "#lists", label: "Nevezési lista", emphasized: true },
+    content.showFaq && { href: "#faq", label: "GYIK", emphasized: true },
     { href: "/eredmenyek", label: "SBD Next I Eredmények", wordmarkRoman: "I" },
-  ].filter((l): l is { href: string; label: string } => Boolean(l));
+  ].filter(Boolean) as { href: string; label: string; emphasized?: boolean; wordmarkRoman?: string }[];
 
   return (
     <div className="relative min-h-screen">
@@ -62,7 +70,7 @@ export default async function HomePage() {
           primaryCta={phase === "announced" ? null : content.primaryCta}
           secondaryCta={content.secondaryCta}
           countdown={content.countdown}
-          capacity={content.showCapacity ? { used: totalRegistered, limit: EVENT.registration.capacity } : null}
+          capacity={content.showCapacity ? { used: totalRegistered } : null}
         />
 
         {content.showKeyFacts && <KeyFacts />}
@@ -78,7 +86,7 @@ export default async function HomePage() {
             />
           )}
 
-          {content.showLists && <ListsSection data={leaderboards} updatedLabel="Percenként frissül" />}
+          {content.showLists && <ListsSection data={entrants} updatedLabel="Percenként frissül" />}
 
           {content.showInfoSection && <InfoSection />}
 

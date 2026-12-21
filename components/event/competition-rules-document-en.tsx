@@ -3,11 +3,13 @@ import { ShieldCheck, Trophy, MapPin, Gavel, Users, Gift, Flag } from "lucide-re
 import { Card, CardContent } from "@/components/ui/card";
 import { WeightClassTable } from "@/components/event/weight-class-table";
 import { EVENT } from "@/config/event";
+import { formatDate } from "@/lib/format";
 
 // English translation of components/event/competition-rules-document.tsx.
 // Entry/shirt/premium prices are pulled live from EVENT.feesEur instead of
-// being hardcoded, same reasoning as the Hungarian version — and likewise
-// states no fixed registration deadline, since that schedule isn't final.
+// being hardcoded, same reasoning as the Hungarian version. The deadline
+// comes from EVENT.registration.publicDeadline, set 2026-12-14 — see that
+// field's comment in config/event.ts.
 
 function DocSection({
   icon: Icon,
@@ -197,12 +199,15 @@ export function CompetitionRulesDocumentEn() {
           <strong>Premium media package</strong> (optional add-on): +{amount(EVENT.feesEur.premiumMedia)}
         </p>
         <p>
-          We&apos;ll publish the exact registration process and deadline on the website once registration
-          opens.
+          <strong>Registration deadline:</strong> {formatDate(EVENT.registration.publicDeadline, "en")}
         </p>
         <p>
           Note: entry is limited and on a first-come, first-served basis. The system closes registration
           automatically once the maximum number of entry slots is filled.
+        </p>
+        <p>
+          Once your entry fee is paid, we&apos;re unable to offer a refund, in order to maintain the
+          standard of the competition. If you ordered a name-printed shirt, you&apos;ll still receive it.
         </p>
         <p className="mt-2 font-semibold text-foreground">Prizes</p>
         <ul className="list-disc space-y-1 pl-5">

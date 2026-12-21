@@ -16,10 +16,44 @@ import { RegistrationWizard } from "@/components/forms/registration-wizard/regis
 
 const COOKIE_NAME = "sbdnext2_early_access";
 
-const schema = z.object({
-  email: z.string().trim().min(1, "Add meg az e-mail címed.").email("Érvénytelen e-mail cím."),
-});
-type Input = z.infer<typeof schema>;
+const STRINGS = {
+  hu: {
+    emailRequired: "Add meg az e-mail címed.",
+    emailInvalid: "Érvénytelen e-mail cím.",
+    checkFailed: "Az ellenőrzés nem sikerült, próbáld újra.",
+    title: "Korai hozzáférés hírlevél-feliratkozóknak",
+    body: "A nevezés 1 órával korábban nyílik meg azoknak, akik feliratkoztak a hírlevélre. Mindenki másnak lent látod, mennyit kell még várni.",
+    emailPlaceholder: "email@example.com",
+    emailAria: "E-mail cím",
+    submit: "Belépek",
+    submitting: "Ellenőrzés…",
+    notSubscribed:
+      "Ezzel az e-mail címmel nem találtunk feliratkozást. A nevezés mindenki számára 18:00-kor nyílik meg — addig is feliratkozhatsz a főoldalon.",
+    countdownEyebrow: "A nevezés mindenkinek megnyílik",
+  },
+  en: {
+    emailRequired: "Enter your e-mail address.",
+    emailInvalid: "Invalid e-mail address.",
+    checkFailed: "The check failed, please try again.",
+    title: "Early access for newsletter subscribers",
+    body: "Registration opens 1 hour early for newsletter subscribers. Everyone else can see the countdown below.",
+    emailPlaceholder: "email@example.com",
+    emailAria: "E-mail address",
+    submit: "Enter",
+    submitting: "Checking…",
+    notSubscribed:
+      "We couldn't find a subscription for this e-mail address. Registration opens for everyone at 18:00 — you can subscribe on the homepage until then.",
+    countdownEyebrow: "Registration opens for everyone",
+  },
+} as const;
+
+function buildSchema(locale: "hu" | "en") {
+  const t = STRINGS[locale];
+  return z.object({
+    email: z.string().trim().min(1, t.emailRequired).email(t.emailInvalid),
+  });
+}
+type Input = { email: string };
 
 function hasAccessCookie(): boolean {
   if (typeof document === "undefined") return false;
@@ -33,6 +67,7 @@ function grantAccessCookie(maxAgeSeconds: number) {
 interface EarlyAccessGateProps {
   /** ISO timestamp — when registration opens to everyone. */
   opensAt: string;
+  locale?: "hu" | "en";
 }
 
 // Gate shown during the registration.earlyAccessOpensAt–opensAt window.
@@ -51,19 +86,20 @@ interface EarlyAccessGateProps {
 // passed across that boundary as a prop (this broke production for ~20
 // minutes on 2026-11-16 before being caught). Empty initialEmail on a
 // returning visit unlocked via the remembered cookie, same as before.
-export function EarlyAccessGate({ opensAt }: EarlyAccessGateProps) {
+export function EarlyAccessGate({ opensAt, locale = "hu" }: EarlyAccessGateProps) {
   const router = useRouter();
   const [unlocked, setUnlocked] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [notSubscribed, setNotSubscribed] = useState(false);
   const [unlockedEmail, setUnlockedEmail] = useState("");
+  const t = STRINGS[locale];
 
   const {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
     setError,
-  } = useForm<Input>({ resolver: zodResolver(schema), defaultValues: { email: "" } });
+  } = useForm<Input>({ resolver: zodResolver(buildSchema(locale)), defaultValues: { email: "" } });
 
   // Deferred to a macrotask (matches CountdownTimer's pattern) rather than
   // set synchronously in the effect body, so the server-rendered markup
@@ -106,22 +142,19 @@ export function EarlyAccessGate({ opensAt }: EarlyAccessGateProps) {
         setNotSubscribed(true);
       }
     } catch {
-      setError("root", { message: "Az ellenőrzés nem sikerült, próbáld újra." });
+      setError("root", { message: t.checkFailed });
     }
   });
 
   if (!mounted) return null;
-  if (unlocked) return <RegistrationWizard initialEmail={unlockedEmail || undefined} />;
+  if (unlocked) return <RegistrationWizard locale={locale} initialEmail={unlockedEmail || undefined} />;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-6 px-4 py-16 text-center">
       <Lock className="size-10 text-primary" aria-hidden="true" />
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Korai hozzáférés hírlevél-feliratkozóknak</h1>
-        <p className="text-sm text-muted-foreground">
-          A nevezés 1 órával korábban nyílik meg azoknak, akik feliratkoztak a hírlevélre.
-          Mindenki másnak lent látod, mennyit kell még várni.
-        </p>
+        <h1 className="text-2xl font-bold">{t.title}</h1>
+        <p className="text-sm text-muted-foreground">{t.body}</p>
       </div>
 
       <Card className="w-full">
@@ -133,8 +166,8 @@ export function EarlyAccessGate({ opensAt }: EarlyAccessGateProps) {
               render={({ field }) => (
                 <Input
                   type="email"
-                  placeholder="email@example.com"
-                  aria-label="E-mail cím"
+                  placeholder={t.emailPlaceholder}
+                  aria-label={t.emailAria}
                   aria-invalid={!!errors.email}
                   className="sm:flex-1"
                   {...field}
@@ -142,7 +175,7 @@ export function EarlyAccessGate({ opensAt }: EarlyAccessGateProps) {
               )}
             />
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Ellenőrzés…" : "Belépek"}
+              {isSubmitting ? t.submitting : t.submit}
             </Button>
           </form>
           {errors.email && (
@@ -160,10 +193,7 @@ export function EarlyAccessGate({ opensAt }: EarlyAccessGateProps) {
           {notSubscribed && (
             <Alert>
               <AlertCircle className="size-4" aria-hidden="true" />
-              <span className="text-sm">
-                Ezzel az e-mail címmel nem találtunk feliratkozást. A nevezés mindenki számára 18:00-kor
-                nyílik meg — addig is feliratkozhatsz a főoldalon.
-              </span>
+              <span className="text-sm">{t.notSubscribed}</span>
             </Alert>
           )}
         </CardContent>
@@ -171,8 +201,8 @@ export function EarlyAccessGate({ opensAt }: EarlyAccessGateProps) {
 
       <Card>
         <CardContent className="flex flex-col gap-1 p-5">
-          <span className="eyebrow">A nevezés mindenkinek megnyílik</span>
-          <CountdownTimer target={opensAt} className="font-display text-3xl font-bold tabular-nums" />
+          <span className="eyebrow">{t.countdownEyebrow}</span>
+          <CountdownTimer target={opensAt} className="font-display text-3xl font-bold tabular-nums" locale={locale} />
         </CardContent>
       </Card>
     </div>

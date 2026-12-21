@@ -121,6 +121,7 @@ interface WizardStrings {
   consentMiddle: string;
   consentInvitation: string;
   consentSuffix: string;
+  refundNotice: string;
   draftRestored: string;
   stepTitles: readonly string[];
   next: string;
@@ -166,7 +167,7 @@ const STRINGS: Record<RegistrationLocale, WizardStrings> = {
     divisionNovice: "Újonc" as const,
     divisionNoviceLabel: "Tehetségkutató",
     divisionNoviceDesc:
-      "2025-ben és/vagy 2026-ban nem indultál a MERSZ I. osztályú magyar bajnokságon, illetve IPF nemzetközi (vagy azzal egyenértékű külföldi) versenyen.",
+      "2025-ben és/vagy 2026-ban nem indultál a MERSZ I. osztályú magyar bajnokságon, illetve külföldi (pl. Románia, Szlovákia) országos bajnokságon.",
     divisionCompetitor: "Versenyző" as const,
     divisionCompetitorLabel: "Versenyzői",
     divisionCompetitorDesc: "Indultál a MERSZ 2025-ös vagy 2026-os Felnőtt Magyar Bajnokságán, és/vagy elérted a ",
@@ -210,6 +211,8 @@ const STRINGS: Record<RegistrationLocale, WizardStrings> = {
     consentMiddle: " és a ",
     consentInvitation: "versenykiírást",
     consentSuffix: ". Tudomásul veszem, hogy a nevezés a fizetéssel válik véglegessé.",
+    refundNotice:
+      "Nevezés kifizetése után a verseny színvonalának fenntartása érdekében visszatérítésre nincs lehetőségünk. Amennyiben névre szóló pólót is rendeltél, azt meg fogod kapni.",
     draftRestored: "Folytatod a korábban megkezdett nevezésedet. A korábbi adataid betöltöttük.",
     stepTitles: ["Alapadatok", "Kategória", "Nevezési adatok", "Póló és extrák", "Ellenőrizd az adataid"],
     next: "Tovább",
@@ -253,7 +256,7 @@ const STRINGS: Record<RegistrationLocale, WizardStrings> = {
     divisionNovice: "Újonc" as const,
     divisionNoviceLabel: "Rookie",
     divisionNoviceDesc:
-      "You didn't compete at the MERSZ first-division Hungarian National Championship, or an equivalent IPF international/foreign competition, in 2025 and/or 2026.",
+      "You didn't compete at the MERSZ first-division Hungarian National Championship, or a foreign (e.g. Romania, Slovakia) national championship, in 2025 and/or 2026.",
     divisionCompetitor: "Versenyző" as const,
     divisionCompetitorLabel: "Lifter",
     divisionCompetitorDesc: "You competed at the MERSZ 2025 or 2026 Adult National Championship, and/or reached the ",
@@ -297,6 +300,8 @@ const STRINGS: Record<RegistrationLocale, WizardStrings> = {
     consentMiddle: " and the ",
     consentInvitation: "competition invitation",
     consentSuffix: ". I understand that registration is only final once paid.",
+    refundNotice:
+      "Once your entry fee is paid, we're unable to offer a refund, in order to maintain the standard of the competition. If you ordered a name-printed shirt, you'll still receive it.",
     draftRestored: "Picking up your earlier registration — we loaded your previous answers.",
     stepTitles: ["Basic details", "Division", "Registration details", "Shirt & extras", "Review your details"],
     next: "Next",
@@ -941,6 +946,8 @@ function Summary({
           </div>
         </CardContent>
       </Card>
+
+      <p className="text-xs text-muted-foreground">{t.refundNotice}</p>
 
       <Controller
         name="consent"
