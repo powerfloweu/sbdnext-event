@@ -5,6 +5,9 @@
 // Values marked TODO(event-2) are placeholders until the organiser confirms
 // them — see docs/UI_UX_ROBUSTNESS_PLAN.md section 9.
 
+// Exclusive cutoff: entries received before midnight remain eligible.
+const REGISTRATION_CLOSES_AT = "2027-01-01T00:00:00+01:00";
+
 export const EVENT = {
   slug: "sbd-next-2",
   edition: 2,
@@ -15,11 +18,9 @@ export const EVENT = {
   tagline: { hu: "A következő szint", en: "The next level" },
   timezone: "Europe/Budapest",
 
-  // Confirmed as a two-day event per the organiser (2026-10-17) — already
-  // announced on Instagram.
+  // Confirmed as a one-day event on February 13 by the organiser (2026-12-30).
   days: [
     { date: "2027-02-13", start: "07:00", end: "21:00", confirmed: true },
-    { date: "2027-02-14", start: "07:00", end: "21:00", confirmed: true },
   ],
 
   venue: {
@@ -43,22 +44,10 @@ export const EVENT = {
     // earlyAccessOpensAt and app/api/notify/check.
     earlyAccessOpensAt: "2026-11-16T18:00:00+01:00",
     opensAt: "2026-11-16T19:00:00+01:00",
-    // No fixed deadline yet — the organiser (2026-11-12) wants to see how
-    // registration is going before announcing one, and specifically does
-    // not want registration to close automatically on its own. Set to the
-    // night before the event as a backstop so getPhase() never silently
-    // moves to "closed" on some arbitrary earlier date; nothing in the UI
-    // displays this value publicly (see lib/home-content.ts and
-    // components/event/info-section.tsx) until a real deadline is set.
-    closesAt: "2027-02-12T23:59:00+01:00",
-    // Public registration deadline, set by the organiser 2026-12-14
-    // (supersedes the 2026-11-12 "no deadline yet" decision — see
-    // lib/home-content.ts and the versenykiírás pages for where this is
-    // shown). Display-only: it does NOT gate /api/register or getPhase()
-    // — closesAt above still does that, and stays untouched so
-    // registration keeps accepting entries past this date unless the
-    // organiser explicitly asks to wire this in as the real cutoff.
-    publicDeadline: "2026-12-31T23:59:00+01:00",
+    // The advertised date is the last admissible minute; the API closes at
+    // midnight in Budapest (23:00 UTC on December 31).
+    closesAt: REGISTRATION_CLOSES_AT,
+    publicDeadline: new Date(Date.parse(REGISTRATION_CLOSES_AT) - 1).toISOString(),
     capacity: 220,
     waitlist: true,
     minBirthYear: 1927,

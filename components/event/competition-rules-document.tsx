@@ -3,7 +3,7 @@ import { ShieldCheck, Trophy, MapPin, Gavel, Users, Gift, Flag } from "lucide-re
 import { Card, CardContent } from "@/components/ui/card";
 import { WeightClassTable } from "@/components/event/weight-class-table";
 import { EVENT } from "@/config/event";
-import { formatHUF, formatDate } from "@/lib/format";
+import { formatHUF, formatDate, formatDateRange } from "@/lib/format";
 
 // Branded rendering of Miki's "SBD Next II versenykiírás" draft (uploaded
 // 2026-10-31), with the entry fee pulled live from EVENT.fees instead of the
@@ -96,7 +96,7 @@ export function CompetitionRulesDocument() {
 
       <DocSection icon={MapPin} title="Helyszín és időpont">
         <p>
-          <strong>2027. február 13–14.</strong>
+          <strong>{formatDateRange(EVENT.days)}</strong>
         </p>
         <p>{EVENT.venue.address}, {EVENT.venue.name}</p>
         <p>{EVENT.venue.parking}</p>

@@ -29,11 +29,22 @@ function lastConfirmedDayEnd(): Date {
  * `PHASE_OVERRIDE` (server-only env var) lets a preview deployment force a
  * phase for review — e.g. set it to "registration" to see the wizard live.
  */
+export function registrationClosed(now: Date = new Date()): boolean {
+  return now.getTime() >= Date.parse(EVENT.registration.closesAt);
+}
+
 export function getPhase(now: Date = new Date()): Phase {
   const override = process.env.PHASE_OVERRIDE as Phase | undefined;
+  // Overrides are a preview/local development convenience only. Even there,
+  // don't advertise new registration after the real exclusive cutoff.
+  const allowOverride =
+    process.env.VERCEL_ENV === "preview" ||
+    (!process.env.VERCEL_ENV && process.env.NODE_ENV !== "production");
   if (
+    allowOverride &&
     override &&
-    ["announced", "early-access", "registration", "closed", "live", "post"].includes(override)
+    ["announced", "early-access", "registration", "closed", "live", "post"].includes(override) &&
+    (!registrationClosed(now) || ["closed", "live", "post"].includes(override))
   ) {
     return override;
   }

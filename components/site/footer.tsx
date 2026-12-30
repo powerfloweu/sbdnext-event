@@ -8,7 +8,7 @@ const STRINGS = {
     tagline: "SBD Hungary × PowerFlow · Budapest",
     contact: "Kapcsolat",
     documents: "Dokumentumok",
-    invitation: "Versenykiírás (PDF)",
+    invitation: "Versenykiírás",
     rules: "IPF / MERSZ szabályzat",
     privacy: "Adatkezelési tájékoztató",
     language: "Nyelv",
@@ -20,7 +20,7 @@ const STRINGS = {
     tagline: "SBD Hungary × PowerFlow · Budapest",
     contact: "Contact",
     documents: "Documents",
-    invitation: "Competition invitation (PDF, Hungarian)",
+    invitation: "Competition invitation",
     rules: "IPF / MERSZ rulebook (Hungarian)",
     privacy: "Privacy notice",
     language: "Language",
@@ -90,7 +90,7 @@ export function Footer({ showInvitation = true, locale = "hu" }: FooterProps) {
           <span className="font-semibold text-foreground">{t.documents}</span>
           {showInvitation && (
             <a
-              href={EVENT.docs.invitation}
+              href={locale === "en" ? "/en/versenykiiras" : EVENT.docs.invitation}
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-foreground"

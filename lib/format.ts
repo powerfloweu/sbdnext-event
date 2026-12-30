@@ -59,6 +59,7 @@ export function formatDate(iso: string, locale: "hu" | "en" = "hu"): string {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: ADMIN_TIME_ZONE,
   }).format(new Date(iso));
 }
 

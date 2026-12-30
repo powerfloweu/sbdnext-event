@@ -7,10 +7,11 @@ import { RegistrationWizard } from "@/components/forms/registration-wizard/regis
 import { EarlyAccessGate } from "@/components/forms/early-access-gate";
 import { AdminTestBanner } from "@/components/admin/admin-test-banner";
 import { EVENT } from "@/config/event";
-import { getPhase } from "@/lib/phase";
+import { getPhase, registrationClosed, type Phase } from "@/lib/phase";
 import { isAdminTestActive } from "@/lib/admin-test";
 
-export const revalidate = 60;
+// The registration route must not serve a cached open wizard after midnight.
+export const dynamic = "force-dynamic";
 
 // Deliberately just a status line + a way back — no dates, no countdown.
 // D (2026-10-22): showing an expected opening date/time here was something
@@ -19,8 +20,7 @@ export const revalidate = 60;
 // actually live, 17:00–18:00) is a different thing — people already on
 // that gate are seconds away from the public opening, not reading an
 // announcement made weeks ahead — so it's untouched here.
-function ClosedNotice() {
-  const phase = getPhase();
+function ClosedNotice({ phase }: { phase: Phase }) {
   const heading = phase === "closed" || phase === "live" || phase === "post" ? "A nevezés lezárult." : "A nevezés még nem indult el.";
 
   return (
@@ -42,7 +42,9 @@ function ClosedNotice() {
 }
 
 export default async function RegisterPage() {
-  const phase = getPhase();
+  const now = new Date();
+  const phase = getPhase(now);
+  if (registrationClosed(now)) return <ClosedNotice phase={phase} />;
 
   // Lets D/Miki run the real wizard any time before the public opening —
   // started from /admin's "Teszt nevezés" tab. Only reachable with the
@@ -65,7 +67,7 @@ export default async function RegisterPage() {
   }
 
   if (phase !== "registration") {
-    return <ClosedNotice />;
+    return <ClosedNotice phase={phase} />;
   }
 
   return <RegistrationWizard />;
