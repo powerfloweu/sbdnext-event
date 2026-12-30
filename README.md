@@ -27,12 +27,13 @@ Open [http://localhost:3000](http://localhost:3000).
   venue, FAQ, rules).
 - `components/forms/registration-wizard/*` — the 5-step registration flow at `/nevezes`, built
   with `react-hook-form` + `zod`, with draft persistence to `localStorage`.
-- `app/api/register`, `app/api/volunteer`, `app/api/weight` — server-side routes that validate
+- `app/api/register`, `app/api/weight` — server-side routes that validate
   input and forward to the organiser's Make webhook(s). Moving this server-side (rather than
   calling the webhook from the browser, as the previous version did) means the webhook URL is
   no longer shipped in the client bundle, and a failed webhook call now actually blocks the flow
   instead of silently succeeding (unless Supabase is configured — see below — in which case the
   Supabase row is the source of truth and a Make hiccup no longer blocks registration).
+- `app/api/volunteer` — server-side volunteer date gate and validated, idempotent Supabase-only intake. Apply `supabase/migrations/0013_volunteer_signups.sql` before deploying this route. The existing allowlisted `/admin/volunteers` page lets organizers review applications. No webhook is used.
 - `lib/supabase/server.ts` — Supabase is the system of record for registrations
   (`supabase/migrations/0001_registrations.sql`) and stores athlete face photos (private
   `athlete-face-photos` bucket) for the organiser's Excire Photo face-tagging workflow. Returns
@@ -86,17 +87,12 @@ overrides.
 
 ## Environment variables
 
-Everything works with no environment variables configured — forms and webhooks degrade
-gracefully (they validate and respond successfully, they just don't forward anywhere, and
-registration falls back to Make/Sheets + Stripe "demo" mode). See `.env.example` for the full
-list:
+Non-volunteer integrations may still degrade gracefully without credentials. Volunteer submissions require the dedicated SBD Next Supabase database and its volunteer_signups migration: missing or failing storage returns a failure, never a successful demo receipt. See `.env.example` for the full list:
 
 - `PHASE_OVERRIDE` — force a specific phase for previewing (`announced` | `registration` |
   `closed` | `live` | `post`).
-- `VOLUNTEER_WEBHOOK_URL`, `VOLUNTEER_MAKE_WEBHOOK_URL` — volunteer form webhook(s).
 - `WEIGHT_WEBHOOK_URL` — weight-update form webhook.
-- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — registrations system of record + face-photo
-  storage.
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — volunteer and registration storage + face-photo storage.
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` — the `/admin` magic-link auth
   flow (`middleware.ts`, `lib/supabase/server-auth.ts`). Public/anon, separate from the
   service-role key above, and only used for the admin login session, never for data access.

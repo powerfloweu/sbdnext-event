@@ -787,7 +787,10 @@ export default async function AdminPage({
           <h1 className="text-2xl font-bold">SBD Next — Admin</h1>
           <p className="text-sm text-muted-foreground">Bejelentkezve: {user?.email}</p>
         </div>
-        <LogoutButton />
+        <div className="flex items-center gap-3">
+          <Button asChild variant="secondary" size="sm"><Link href="/admin/volunteers">Önkéntesek</Link></Button>
+          <LogoutButton />
+        </div>
       </div>
 
       <AdminTabs
