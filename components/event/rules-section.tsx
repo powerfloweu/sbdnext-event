@@ -18,7 +18,7 @@ const STRINGS = {
       "Nem kell klubtagság és sportorvosi engedély. Felszerelés bemutatása nem kötelező, de a szabályzatban nem engedélyezett felszerelés előbb figyelmeztetéssel, később kizárással szankcionálható.",
     docs: [
       { href: EVENT.docs.rules, title: "IPF/MERSZ szabályzat (PDF)", subtitle: "Hivatalos szabálykönyv" },
-      { href: EVENT.docs.invitation, title: "SBD Next versenykiírás (PDF)", subtitle: "Hivatalos kiírás, részletes infók" },
+      { href: EVENT.docs.invitation, title: "SBD Next versenykiírás", subtitle: "Hivatalos kiírás, részletes infók" },
       { href: EVENT.docs.qualification, title: "MERSZ minősítési szintek", subtitle: "Férfi és női open szintek" },
     ],
   },
@@ -35,7 +35,7 @@ const STRINGS = {
       "No club membership or sports-medical clearance is required. Showing your gear isn't mandatory, but gear not allowed by the rulebook can be sanctioned, first with a warning and later with disqualification.",
     docs: [
       { href: EVENT.docs.rules, title: "IPF/MERSZ rulebook (PDF)", subtitle: "Official rulebook" },
-      { href: EVENT.docs.invitation, title: "SBD Next competition invitation (PDF)", subtitle: "Official invitation, full details" },
+      { href: "/en/versenykiiras", title: "SBD Next competition invitation", subtitle: "Official invitation, full details" },
       { href: EVENT.docs.qualification, title: "MERSZ qualification levels", subtitle: "Men's and women's open levels" },
     ],
   },

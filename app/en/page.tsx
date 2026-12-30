@@ -19,12 +19,13 @@ import { MoodVideoRow } from "@/components/event/mood-video";
 import { FaqSection } from "@/components/event/faq-section";
 
 import { EVENT } from "@/config/event";
+import { formatDateRange } from "@/lib/format";
 import { getPhase, volunteersOpen } from "@/lib/phase";
 import { getHomeContent } from "@/lib/home-content";
 import { getSchedule } from "@/lib/sheets";
 import { getPublicEntrantsLists, getRegisteredCount } from "@/lib/registrations";
 
-const title = "SBD Next II – Open Powerlifting Competition | Thor Gym, Budapest, 13–14 February 2027";
+const title = `SBD Next II – Open Powerlifting Competition | Thor Gym, Budapest, ${formatDateRange(EVENT.days, "en")}`;
 const ogTitle = "SBD Next II – Open Powerlifting Competition";
 const description =
   "SBD Next – an IPF-rules powerlifting competition for novice and competitive lifters at Thor Gym, Budapest. Full power meet with a media package and an optional name-printed SBD competition shirt.";

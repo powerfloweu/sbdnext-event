@@ -4,7 +4,7 @@ import { EVENT } from "@/config/event";
 import { getRegisteredCount } from "@/lib/registrations";
 import { buildRegistrationSchema, type RegistrationLocale } from "@/lib/validation/registration";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { getPhase } from "@/lib/phase";
+import { getPhase, registrationClosed } from "@/lib/phase";
 import { isEarlySubscriber } from "@/lib/early-access";
 import { createCheckoutSession } from "@/lib/stripe-checkout";
 import { sendRegistrationReceivedEmail } from "@/lib/email";
@@ -54,6 +54,14 @@ function isRateLimited(ip: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  // Capture once, before reading/validating the body or invoking any service.
+  // A request admitted before midnight can finish after midnight; one admitted
+  // at/after midnight cannot create an entry, even with invite/admin overrides.
+  const admittedAt = new Date();
+  if (registrationClosed(admittedAt)) {
+    return NextResponse.json({ ok: false, error: "registration_closed" }, { status: 403 });
+  }
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (isRateLimited(ip)) {
     return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
@@ -99,7 +107,7 @@ export async function POST(req: NextRequest) {
   // submitted e-mail itself, not against whatever the client's gate cookie
   // claims, so passing the gate with one address and registering with
   // another doesn't work.
-  const phase = getPhase();
+  const phase = getPhase(admittedAt);
   const supabaseAdmin = getSupabaseAdmin();
   // Lets an allowlisted admin (D/Miki) submit the real wizard any time
   // before the public opening, from /admin's "Teszt nevezés" tab —

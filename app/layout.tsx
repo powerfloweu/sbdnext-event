@@ -27,7 +27,7 @@ const dateRangeLabel =
     ? lastDay.confirmed
       ? `${new Date(firstDay.date).getDate()}–${new Date(lastDay.date).getDate()}. ${new Intl.DateTimeFormat("hu-HU", { month: "long" }).format(new Date(firstDay.date))}`
       : `${new Date(firstDay.date).getDate()}–${new Date(lastDay.date).getDate()}. ${new Intl.DateTimeFormat("hu-HU", { month: "long" }).format(new Date(firstDay.date))} (a 2. nap a nevezői létszámtól függ)`
-    : new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "long", day: "numeric" }).format(
+    : new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "long", day: "numeric", timeZone: EVENT.timezone }).format(
         new Date(firstDay.date)
       );
 

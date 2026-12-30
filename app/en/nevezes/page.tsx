@@ -8,13 +8,15 @@ import { RegistrationWizard } from "@/components/forms/registration-wizard/regis
 import { EarlyAccessGate } from "@/components/forms/early-access-gate";
 import { AdminTestBanner } from "@/components/admin/admin-test-banner";
 import { EVENT } from "@/config/event";
-import { getPhase } from "@/lib/phase";
+import { formatDateRange } from "@/lib/format";
+import { getPhase, registrationClosed, type Phase } from "@/lib/phase";
 import { isAdminTestActive } from "@/lib/admin-test";
 
-export const revalidate = 60;
+// The registration route must not serve a cached open wizard after midnight.
+export const dynamic = "force-dynamic";
 
 const title = "SBD Next II – Registration";
-const description = "Register for SBD Next II, 13–14 February 2027 at Thor Gym, Budapest.";
+const description = `Register for SBD Next II, ${formatDateRange(EVENT.days, "en")} at Thor Gym, Budapest.`;
 
 export const metadata: Metadata = {
   title,
@@ -43,8 +45,7 @@ export const metadata: Metadata = {
 // required to see the wizard once registration is actually open (D,
 // 2026-12-14: anyone should be able to register in English, no personal
 // link needed).
-function ClosedNotice() {
-  const phase = getPhase();
+function ClosedNotice({ phase }: { phase: Phase }) {
   const heading = phase === "closed" || phase === "live" || phase === "post" ? "Registration has closed." : "Registration hasn't started yet.";
 
   return (
@@ -71,7 +72,9 @@ export default async function EnglishRegisterPage({
   searchParams: Promise<{ code?: string }>;
 }) {
   const { code } = await searchParams;
-  const phase = getPhase();
+  const now = new Date();
+  const phase = getPhase(now);
+  if (registrationClosed(now)) return <ClosedNotice phase={phase} />;
 
   if (phase !== "registration" && (await isAdminTestActive())) {
     return (
@@ -87,7 +90,7 @@ export default async function EnglishRegisterPage({
   }
 
   if (phase !== "registration" && phase !== "early-access" && !code) {
-    return <ClosedNotice />;
+    return <ClosedNotice phase={phase} />;
   }
 
   return <RegistrationWizard locale="en" inviteCode={code} />;

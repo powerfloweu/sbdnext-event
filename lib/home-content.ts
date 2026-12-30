@@ -44,7 +44,7 @@ const DESCRIPTION = {
 
 export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeContent {
   const firstDay = EVENT.days[0];
-  const secondDay = EVENT.days[1];
+  const secondDay = EVENT.days.find((_, index) => index === 1);
   const dateLabel =
     secondDay && !secondDay.confirmed
       ? locale === "en"
@@ -62,7 +62,7 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
   // the page itself once registration is actually open (see
   // app/en/nevezes/page.tsx).
   const registrationHref = locale === "en" ? "/en/nevezes" : "/nevezes";
-  const invitationHref = EVENT.docs.invitation;
+  const invitationHref = locale === "en" ? "/en/versenykiiras" : EVENT.docs.invitation;
 
   switch (phase) {
     case "announced":
@@ -178,11 +178,8 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             showFaq: false,
           };
     case "registration": {
-      // Public deadline announced by the organiser 2026-12-14 (supersedes
-      // the 2026-11-12 "no deadline for now" decision). Shown as a
-      // countdown in the Hero plus a plain-date note right by the
-      // registration CTA — see config/event.ts's publicDeadline comment
-      // for why this is separate from the closesAt gate.
+      // Display the last admissible date; count down to the actual exclusive
+      // cutoff so the countdown doesn't finish a minute early.
       const deadlineNote =
         locale === "en"
           ? `Registration deadline: ${formatDate(EVENT.registration.publicDeadline, "en")}.`
@@ -195,8 +192,8 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             badgeTone: "open",
             description,
             primaryCta: { label: "Register", href: registrationHref },
-            secondaryCta: { label: "Competition invitation (PDF)", href: invitationHref },
-            countdown: { target: EVENT.registration.publicDeadline, label: "Registration deadline" },
+            secondaryCta: { label: "Competition invitation", href: invitationHref },
+            countdown: { target: EVENT.registration.closesAt, label: "Registration deadline" },
             showCapacity: true,
             showRegistrationTeaser: true,
             registrationNote: deadlineNote,
@@ -220,8 +217,8 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             badgeTone: "open",
             description,
             primaryCta: { label: "Nevezek", href: registrationHref },
-            secondaryCta: { label: "Versenykiírás (PDF)", href: invitationHref },
-            countdown: { target: EVENT.registration.publicDeadline, label: "Nevezési határidő" },
+            secondaryCta: { label: "Versenykiírás", href: invitationHref },
+            countdown: { target: EVENT.registration.closesAt, label: "Nevezési határidő" },
             // Back on (2026-11-16): were briefly off right as registration opened
             // because both still read last year's stale Google Sheets CSV feed.
             // Now wired to the real Supabase registrations via lib/registrations.ts.
@@ -253,17 +250,17 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             primaryCta: { label: "Entry list", href: "#lists" },
             secondaryCta: volunteersLive
               ? { label: "Sign up as a volunteer", href: "/volunteers" }
-              : { label: "Competition invitation (PDF)", href: invitationHref },
+              : { label: "Competition invitation", href: invitationHref },
             countdown: { target: `${firstDay.date}T${firstDay.start}:00+01:00`, label: "Until the competition starts" },
             showCapacity: false,
             showRegistrationTeaser: true,
-            registrationNote: "Registration has closed. The final list and the flight assignment will be available soon.",
+            registrationNote: "Registration has closed. The entry list is below; flight assignments will be available soon.",
             registrationCtaLabel: "View entry list",
             registrationCtaHref: "#lists",
             showVolunteerCta: volunteersLive,
             showKeyFacts: true,
             showInfoSection: false,
-            showLists: false,
+            showLists: true,
             showSchedule: false,
             showRules: true,
             showFaq: true,
@@ -277,20 +274,17 @@ export function getHomeContent(phase: Phase, locale: HomeLocale = "hu"): HomeCon
             primaryCta: { label: "Nevezési lista", href: "#lists" },
             secondaryCta: volunteersLive
               ? { label: "Önkéntesnek jelentkezem", href: "/volunteers" }
-              : { label: "Versenykiírás (PDF)", href: invitationHref },
+              : { label: "Versenykiírás", href: invitationHref },
             countdown: { target: `${firstDay.date}T${firstDay.start}:00+01:00`, label: "Verseny kezdetéig" },
-            // Off for the same reason as "registration" above — see that case's
-            // comment. Flip back on together with it once lib/public-entries.ts
-            // is wired in.
             showCapacity: false,
             showRegistrationTeaser: true,
-            registrationNote: "A nevezés lezárult. A végleges lista és a csoportbeosztás hamarosan elérhető.",
+            registrationNote: "A nevezés lezárult. A nevezési lista alább elérhető; a csoportbeosztás hamarosan érkezik.",
             registrationCtaLabel: "Nevezési lista megnézése",
             registrationCtaHref: "#lists",
             showVolunteerCta: volunteersLive,
             showKeyFacts: true,
             showInfoSection: false,
-            showLists: false,
+            showLists: true,
             showSchedule: false,
             showRules: true,
             showFaq: true,

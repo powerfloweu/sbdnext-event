@@ -3,7 +3,7 @@ import { ShieldCheck, Trophy, MapPin, Gavel, Users, Gift, Flag } from "lucide-re
 import { Card, CardContent } from "@/components/ui/card";
 import { WeightClassTable } from "@/components/event/weight-class-table";
 import { EVENT } from "@/config/event";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateRange } from "@/lib/format";
 
 // English translation of components/event/competition-rules-document.tsx.
 // Entry/shirt/premium prices are pulled live from EVENT.feesEur instead of
@@ -96,7 +96,7 @@ export function CompetitionRulesDocumentEn() {
 
       <DocSection icon={MapPin} title="Venue and date">
         <p>
-          <strong>13–14 February 2027</strong>
+          <strong>{formatDateRange(EVENT.days, "en")}</strong>
         </p>
         <p>{EVENT.venue.address}, {EVENT.venue.name}</p>
         <p>{EVENT.venue.parkingEn}</p>
