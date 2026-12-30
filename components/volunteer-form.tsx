@@ -17,15 +17,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EVENT } from "@/config/event";
-import { volunteerSchema, type VolunteerInput } from "@/lib/validation/volunteer";
-
-const POSITIONS = ["higiéniai felelős", "terelő", "karszalag felelős", "admin", "biztonsági"];
+import { VOLUNTEER_POSITIONS, volunteerSchema, type VolunteerInput } from "@/lib/validation/volunteer";
 
 const DEFAULTS: VolunteerInput = {
   name: "",
   email: "",
   day14: undefined as unknown as true,
-  position: "",
+  position: undefined as unknown as VolunteerInput["position"],
   shirtCut: undefined as unknown as VolunteerInput["shirtCut"],
   shirtSize: undefined as unknown as VolunteerInput["shirtSize"],
   honeypot: "",
@@ -43,7 +41,10 @@ export function VolunteerForm() {
   });
 
   const onSubmit = handleSubmit(async (data) => {
-    if (data.honeypot) return;
+    if (data.honeypot) {
+      setError("root", { message: "A beküldés nem sikerült, próbáld újra." });
+      return;
+    }
     try {
       const res = await fetch("/api/volunteer", {
         method: "POST",
@@ -51,8 +52,11 @@ export function VolunteerForm() {
         body: JSON.stringify(data),
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.ok) {
-        setError("root", { message: "A beküldés nem sikerült, próbáld újra." });
+      if (!res.ok || !json?.ok || json?.demo) {
+        const message = json?.error === "volunteer_closed"
+          ? "Az önkéntes jelentkezés jelenleg zárva van."
+          : "A beküldés nem sikerült, próbáld újra.";
+        setError("root", { message });
       }
     } catch {
       setError("root", { message: "A beküldés nem sikerült, próbáld újra." });
@@ -156,7 +160,7 @@ export function VolunteerForm() {
                 <SelectValue placeholder="Válassz" />
               </SelectTrigger>
               <SelectContent>
-                {POSITIONS.map((p) => (
+                {VOLUNTEER_POSITIONS.map((p) => (
                   <SelectItem key={p} value={p}>
                     {p}
                   </SelectItem>

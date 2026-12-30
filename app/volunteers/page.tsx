@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { VolunteerForm } from "@/components/volunteer-form";
 import { volunteersOpen } from "@/lib/phase";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default function VolunteersPage() {
   const open = volunteersOpen();
