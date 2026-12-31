@@ -20,6 +20,7 @@ interface AdminTabsProps {
   testRegistration: ReactNode;
   privacyNotice: ReactNode;
   shirts: ReactNode;
+  budget: ReactNode;
 }
 
 export function AdminTabs({
@@ -32,6 +33,7 @@ export function AdminTabs({
   testRegistration,
   privacyNotice,
   shirts,
+  budget,
 }: AdminTabsProps) {
   return (
     <Tabs defaultValue="overview">
@@ -45,6 +47,7 @@ export function AdminTabs({
         <TabsTrigger value="test">Teszt nevezés</TabsTrigger>
         <TabsTrigger value="privacy">Adatkezelés</TabsTrigger>
         <TabsTrigger value="shirts">Pólók</TabsTrigger>
+        <TabsTrigger value="budget">Költségvetés</TabsTrigger>
       </TabsList>
 
       <TabsContent value="overview">{overview}</TabsContent>
@@ -56,6 +59,7 @@ export function AdminTabs({
       <TabsContent value="test">{testRegistration}</TabsContent>
       <TabsContent value="privacy">{privacyNotice}</TabsContent>
       <TabsContent value="shirts">{shirts}</TabsContent>
+      <TabsContent value="budget">{budget}</TabsContent>
     </Tabs>
   );
 }
