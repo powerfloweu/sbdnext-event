@@ -12,16 +12,25 @@ import { BudgetWorkspace, type BudgetAssumptionsRow, type BudgetLineRow } from "
 
 export type { BudgetAssumptionsRow, BudgetLineRow };
 
+export interface PackageBreakdown {
+  basic: number;
+  shirt: number;
+  premium: number;
+  shirtPremium: number;
+}
+
 export function BudgetAdmin({
   lines,
   assumptions,
   paidTotalHuf,
   paidTotalEur,
+  packageBreakdown,
 }: {
   lines: BudgetLineRow[];
   assumptions: BudgetAssumptionsRow;
   paidTotalHuf: number;
   paidTotalEur: number;
+  packageBreakdown: PackageBreakdown;
 }) {
   return (
     <section className="flex flex-col gap-6">
@@ -36,6 +45,7 @@ export function BudgetAdmin({
         initialAssumptions={assumptions}
         paidTotalHuf={paidTotalHuf}
         paidTotalEur={paidTotalEur}
+        packageBreakdown={packageBreakdown}
       />
     </section>
   );

@@ -39,6 +39,13 @@ export interface BudgetAssumptionsRow {
   event_days: number;
 }
 
+export interface PackageBreakdown {
+  basic: number;
+  shirt: number;
+  premium: number;
+  shirtPremium: number;
+}
+
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 function huf(n: number): string {
@@ -65,11 +72,13 @@ export function BudgetWorkspace({
   initialAssumptions,
   paidTotalHuf,
   paidTotalEur,
+  packageBreakdown,
 }: {
   initialLines: BudgetLineRow[];
   initialAssumptions: BudgetAssumptionsRow;
   paidTotalHuf: number;
   paidTotalEur: number;
+  packageBreakdown: PackageBreakdown;
 }) {
   const [lines, setLines] = useState<BudgetLineRow[]>(initialLines);
   const [assumptions, setAssumptions] = useState<BudgetAssumptionsRow>(initialAssumptions);
@@ -230,6 +239,33 @@ export function BudgetWorkspace({
               <div className="text-muted-foreground">Nettó (Stripe díj levonva)</div>
               <div className="font-medium tabular-nums">{huf(netRevenueHuf)}</div>
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1 border-t border-border pt-3">
+            <h4 className="text-sm font-semibold text-muted-foreground">Alap / póló / prémium média arány</h4>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+              <div>
+                <div className="text-muted-foreground">Alap (póló és prémium média nélkül)</div>
+                <div className="font-medium tabular-nums">{packageBreakdown.basic} fő</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Pólóval</div>
+                <div className="font-medium tabular-nums">{packageBreakdown.shirt} fő</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Prémium médiával</div>
+                <div className="font-medium tabular-nums">{packageBreakdown.premium} fő</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">Pólóval és prémium médiával</div>
+                <div className="font-medium tabular-nums">{packageBreakdown.shirtPremium} fő</div>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Összesen {packageBreakdown.shirt + packageBreakdown.shirtPremium} fő kért pólót és{" "}
+              {packageBreakdown.premium + packageBreakdown.shirtPremium} fő prémium médiát, a fizetett nevezők közül
+              (preview-tesztek nélkül). Csak megjelenítés, nem szerkeszthető.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

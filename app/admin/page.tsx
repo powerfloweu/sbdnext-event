@@ -266,9 +266,11 @@ export default async function AdminPage({
     notifyQuery.range(notifyFrom, notifyTo).returns<NotifySignupRow[]>(),
     admin
       .from("registrations")
-      .select("status, total_fee, currency")
+      .select("status, total_fee, currency, wants_shirt, premium_media")
       .eq("is_preview_test", false)
-      .returns<{ status: string; total_fee: number; currency: "HUF" | "EUR" }[]>(),
+      .returns<
+        { status: string; total_fee: number; currency: "HUF" | "EUR"; wants_shirt: boolean; premium_media: boolean }[]
+      >(),
     admin.from("notify_signups").select("id", { count: "exact", head: true }),
     // Independent of the notify-signups table's own pagination/search above —
     // the feedback list below always shows every submitted answer.
@@ -371,6 +373,17 @@ export default async function AdminPage({
   const paidRows = allStats.filter((r) => r.status === "paid");
   const paidTotalHuf = paidRows.filter((r) => r.currency !== "EUR").reduce((sum, r) => sum + r.total_fee, 0);
   const paidTotalEur = paidRows.filter((r) => r.currency === "EUR").reduce((sum, r) => sum + r.total_fee, 0);
+
+  // Basic/shirt/premium-media package split for the budget tab's income
+  // card — D asked (2026-12-31) where this ratio can be seen; nothing in
+  // the admin showed it yet (shirt-distribution.tsx only breaks down size,
+  // not package).
+  const packageBreakdown = {
+    basic: paidRows.filter((r) => !r.wants_shirt && !r.premium_media).length,
+    shirt: paidRows.filter((r) => r.wants_shirt && !r.premium_media).length,
+    premium: paidRows.filter((r) => !r.wants_shirt && r.premium_media).length,
+    shirtPremium: paidRows.filter((r) => r.wants_shirt && r.premium_media).length,
+  };
 
   const regTotalPages = Math.max(1, Math.ceil((regCount ?? 0) / PAGE_SIZE));
   const notifyTotalPages = Math.max(1, Math.ceil((notifyCount ?? 0) / PAGE_SIZE));
@@ -761,6 +774,7 @@ export default async function AdminPage({
       }
       paidTotalHuf={paidTotalHuf}
       paidTotalEur={paidTotalEur}
+      packageBreakdown={packageBreakdown}
     />
   );
 
