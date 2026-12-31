@@ -753,7 +753,7 @@ export default async function AdminPage({
       lines={budgetLines ?? []}
       assumptions={
         budgetAssumptions ?? {
-          eur_huf_rate: 400,
+          eur_huf_rate: 363.7,
           spectator_revenue_huf: 0,
           stripe_fee_percent: 2.5,
           event_days: 2,
