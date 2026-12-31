@@ -15,6 +15,7 @@ import { AdminTabs } from "@/components/admin/admin-tabs";
 import { FeedbackAnalysis } from "@/components/admin/feedback-analysis";
 import { AdminTestTab } from "@/components/admin/admin-test-tab";
 import { PrivacyNoticeAdmin, type PrivacyNoticeRow } from "@/components/admin/privacy-notice-admin";
+import { BudgetAdmin, type BudgetLineRow, type BudgetAssumptionsRow } from "@/components/admin/budget-admin";
 import { DEFAULT_PRIVACY_NOTICE, type PrivacyLocale } from "@/lib/privacy-notice";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getSupabaseServerAuth } from "@/lib/supabase/server-auth";
@@ -258,6 +259,8 @@ export default async function AdminPage({
     { data: priorYearSample },
     { data: privacyNoticeRows },
     shirtDistribution,
+    { data: budgetLines },
+    { data: budgetAssumptions },
   ] = await Promise.all([
     regQuery.range(regFrom, regTo).returns<RegistrationRow[]>(),
     notifyQuery.range(notifyFrom, notifyTo).returns<NotifySignupRow[]>(),
@@ -312,6 +315,19 @@ export default async function AdminPage({
     // of this page when a table isn't there.
     admin.from("privacy_notice").select("*").returns<PrivacyNoticeRow[]>(),
     getShirtDistribution(),
+    // Falls back to empty below if migration 0014 hasn't run yet on this
+    // environment — same degrade-gracefully pattern as privacy_notice above.
+    admin
+      .from("budget_lines")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .returns<BudgetLineRow[]>(),
+    admin
+      .from("budget_assumptions")
+      .select("eur_huf_rate, spectator_revenue_huf, stripe_fee_percent, event_days")
+      .eq("id", true)
+      .maybeSingle()
+      .returns<BudgetAssumptionsRow | null>(),
   ]);
 
   const rows = registrations ?? [];
@@ -732,6 +748,22 @@ export default async function AdminPage({
     />
   );
 
+  const budgetTab = (
+    <BudgetAdmin
+      lines={budgetLines ?? []}
+      assumptions={
+        budgetAssumptions ?? {
+          eur_huf_rate: 400,
+          spectator_revenue_huf: 0,
+          stripe_fee_percent: 2.5,
+          event_days: 2,
+        }
+      }
+      paidTotalHuf={paidTotalHuf}
+      paidTotalEur={paidTotalEur}
+    />
+  );
+
   const feedbackTab = (
     <section>
       <FeedbackAnalysis sbdNext1Rows={sbdNext1Feedback} newsletterCount={(feedbackSignups ?? []).length} />
@@ -803,6 +835,7 @@ export default async function AdminPage({
         testRegistration={testTab}
         privacyNotice={privacyTab}
         shirts={shirtsTab}
+        budget={budgetTab}
       />
     </div>
   );

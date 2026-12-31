@@ -437,3 +437,78 @@ export async function publishPrivacyNotice(formData: FormData): Promise<void> {
   revalidatePath("/adatkezeles");
   revalidatePath("/en/adatkezeles");
 }
+
+function parseHufAmount(value: FormDataEntryValue | null): number {
+  if (typeof value !== "string") return 0;
+  const n = Math.round(Number(value.replace(/\s/g, "").replace(",", ".")));
+  return Number.isFinite(n) ? n : 0;
+}
+
+// Saves one row's editable fields from the /admin "Költségvetés" tab —
+// everything else on a budget_lines row (section/category/note/amount_2026/
+// scales_with_days) is seeded data from the 2026 "költségterv" Excel D
+// shared 2026-12-31 and isn't editable here, only the 2027 plan amount and
+// the "egyszeri tétel" flag D asked to track (items like pólódesign or a
+// background wall that don't need redoing this year).
+export async function updateBudgetLine(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const id = formData.get("id");
+  if (typeof id !== "string" || !id) {
+    throw new Error("Érvénytelen kérés.");
+  }
+
+  const admin = getSupabaseAdmin();
+  if (!admin) {
+    throw new Error("Supabase nincs beállítva.");
+  }
+
+  const email = await currentAdminEmail();
+  const { error } = await admin
+    .from("budget_lines")
+    .update({
+      amount_2027: parseHufAmount(formData.get("amount2027")),
+      is_one_time: formData.get("isOneTime") === "on",
+      updated_by: email,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  revalidatePath("/admin");
+}
+
+// Saves the revenue-side assumptions (EUR/HUF rate, Stripe fee %, estimated
+// spectator income, event length scenario) from the same tab. Single-row
+// table (id is a fixed boolean true) — see supabase migration 0014.
+export async function updateBudgetAssumptions(formData: FormData): Promise<void> {
+  await requireAdmin();
+
+  const admin = getSupabaseAdmin();
+  if (!admin) {
+    throw new Error("Supabase nincs beállítva.");
+  }
+
+  const eventDaysRaw = formData.get("eventDays");
+  const eventDays = eventDaysRaw === "1" ? 1 : 2;
+
+  const email = await currentAdminEmail();
+  const { error } = await admin
+    .from("budget_assumptions")
+    .update({
+      eur_huf_rate: parseHufAmount(formData.get("eurHufRate")) || 400,
+      spectator_revenue_huf: parseHufAmount(formData.get("spectatorRevenueHuf")),
+      stripe_fee_percent: Number(formData.get("stripeFeePercent")) || 0,
+      event_days: eventDays,
+      updated_by: email,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", true);
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  revalidatePath("/admin");
+}
