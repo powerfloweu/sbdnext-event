@@ -57,15 +57,33 @@ function parseHuf(raw: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+// D (2026-12-31) reported in a real admin-login test that the save status
+// was easy to miss (plain small text, at the end of a wrapping row) - this
+// renders a visible badge, reserving its own space so the row doesn't jump,
+// and keeps the error state visible until a save actually succeeds.
 function StatusTag({ status }: { status: SaveStatus | undefined }) {
-  if (!status || status === "idle") return null;
-  if (status === "saving") return <span className="text-xs text-muted-foreground">Mentés…</span>;
-  if (status === "saved") return <span className="text-xs text-green-600">Mentve</span>;
-  return <span className="text-xs text-destructive">Hiba, nem mentődött</span>;
+  if (status === "saving") {
+    return <Badge variant="outline">Mentés…</Badge>;
+  }
+  if (status === "saved") {
+    return (
+      <Badge variant="outline" className="border-green-600 bg-green-600/10 text-green-700">
+        ✓ Mentve
+      </Badge>
+    );
+  }
+  if (status === "error") {
+    return (
+      <Badge variant="outline" className="border-destructive bg-destructive/10 text-destructive">
+        Hiba, nem mentődött
+      </Badge>
+    );
+  }
+  return <span className="inline-block h-[22px]" aria-hidden />;
 }
 
 const DEBOUNCE_MS = 700;
-const SAVED_TAG_MS = 2000;
+const SAVED_TAG_MS = 3000;
 
 export function BudgetWorkspace({
   initialLines,
@@ -400,16 +418,19 @@ export function BudgetWorkspace({
                       <div className="text-xs text-muted-foreground">
                         2026: <span className="tabular-nums">{huf(line.amount_2026)}</span>
                       </div>
-                      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                        2027
-                        <Input
-                          type="number"
-                          step="1"
-                          className="w-32"
-                          value={line.amount_2027}
-                          onChange={(e) => updateLineAmount(line.id, e.target.value)}
-                        />
-                      </label>
+                      <div className="flex items-end gap-2">
+                        <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                          2027
+                          <Input
+                            type="number"
+                            step="1"
+                            className="w-32"
+                            value={line.amount_2027}
+                            onChange={(e) => updateLineAmount(line.id, e.target.value)}
+                          />
+                        </label>
+                        <StatusTag status={lineStatus[line.id]} />
+                      </div>
                       <label className="flex items-center gap-2 text-xs text-muted-foreground">
                         <Checkbox
                           checked={line.is_one_time}
@@ -417,7 +438,6 @@ export function BudgetWorkspace({
                         />
                         Egyszeri tétel
                       </label>
-                      <StatusTag status={lineStatus[line.id]} />
                     </div>
                   ))}
                 </div>
