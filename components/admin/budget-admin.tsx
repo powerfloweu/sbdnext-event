@@ -8,12 +8,11 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { formatHUF } from "@/lib/format";
-import { updateBudgetLine, updateBudgetAssumptions } from "@/app/admin/actions";
+import { updateBudgetAssumptions } from "@/app/admin/actions";
 import { BudgetScenario } from "@/components/admin/budget-scenario";
+import { BudgetLinesTable } from "@/components/admin/budget-lines-table";
 
 export interface BudgetLineRow {
   id: string;
@@ -23,6 +22,7 @@ export interface BudgetLineRow {
   amount_2026: number;
   amount_2027: number;
   is_one_time: boolean;
+  exclude_from_totals: boolean;
   scales_with_days: boolean;
 }
 
@@ -37,16 +37,6 @@ function huf(n: number): string {
   return `${formatHUF(Math.round(n))} Ft`;
 }
 
-function groupBySection(lines: BudgetLineRow[]): Map<string, BudgetLineRow[]> {
-  const map = new Map<string, BudgetLineRow[]>();
-  for (const line of lines) {
-    const list = map.get(line.section) ?? [];
-    list.push(line);
-    map.set(line.section, list);
-  }
-  return map;
-}
-
 export function BudgetAdmin({
   lines,
   assumptions,
@@ -58,12 +48,16 @@ export function BudgetAdmin({
   paidTotalHuf: number;
   paidTotalEur: number;
 }) {
-  const totals2026 = lines.reduce((sum, l) => sum + l.amount_2026, 0);
-  const totals2027All = lines.reduce((sum, l) => sum + l.amount_2027, 0);
-  const totals2027NeededNow = lines
+  // Media plus (actually 2026 income, not a cost line) and Fizetetlen (only
+  // a balance-line deduction, not a cost) are kept as informational rows
+  // but never counted as cost — see supabase migration 0015.
+  const costLines = lines.filter((l) => !l.exclude_from_totals);
+  const totals2026 = costLines.reduce((sum, l) => sum + l.amount_2026, 0);
+  const totals2027All = costLines.reduce((sum, l) => sum + l.amount_2027, 0);
+  const totals2027NeededNow = costLines
     .filter((l) => !l.is_one_time)
     .reduce((sum, l) => sum + l.amount_2027, 0);
-  const oneTimeSaved2026 = lines
+  const oneTimeSaved2026 = costLines
     .filter((l) => l.is_one_time)
     .reduce((sum, l) => sum + l.amount_2026, 0);
 
@@ -145,61 +139,7 @@ export function BudgetAdmin({
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
           <h3 className="text-lg font-semibold">Kiadások</h3>
-          {Array.from(groupBySection(lines)).map(([section, sectionLines]) => (
-            <div key={section} className="flex flex-col gap-2">
-              <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{section}</h4>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="text-xs text-muted-foreground">
-                    <tr>
-                      <th className="p-1.5">Tétel</th>
-                      <th className="p-1.5">2026 (terv)</th>
-                      <th className="p-1.5">2027 (terv)</th>
-                      <th className="p-1.5">Egyszeri?</th>
-                      <th className="p-1.5" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {sectionLines.map((line) => (
-                      <tr key={line.id}>
-                        <td className="p-1.5 align-top">
-                          <div className="font-medium">{line.category}</div>
-                          {line.note && <div className="mt-0.5 text-xs text-muted-foreground">{line.note}</div>}
-                          {line.scales_with_days && (
-                            <Badge variant="outline" className="mt-1">
-                              nap-arányos
-                            </Badge>
-                          )}
-                        </td>
-                        <td className="p-1.5 align-top tabular-nums text-muted-foreground">
-                          {huf(line.amount_2026)}
-                        </td>
-                        <td className="p-1.5 align-top" colSpan={3}>
-                          <form action={updateBudgetLine} className="flex flex-wrap items-center gap-2">
-                            <input type="hidden" name="id" value={line.id} />
-                            <Input
-                              name="amount2027"
-                              type="number"
-                              step="1000"
-                              defaultValue={line.amount_2027}
-                              className="w-32"
-                            />
-                            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                              <Checkbox name="isOneTime" defaultChecked={line.is_one_time} />
-                              egyszeri, nem kell újra
-                            </label>
-                            <Button type="submit" variant="ghost" size="sm">
-                              Mentés
-                            </Button>
-                          </form>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ))}
+          <BudgetLinesTable lines={lines} />
 
           <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-border pt-4 text-sm sm:grid-cols-4">
             <div>

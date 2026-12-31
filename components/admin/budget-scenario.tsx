@@ -27,7 +27,7 @@ export function BudgetScenario({
   const [days, setDays] = useState(assumptions.event_days);
 
   const scenarioCost = lines
-    .filter((l) => !l.is_one_time)
+    .filter((l) => !l.is_one_time && !l.exclude_from_totals)
     .reduce((sum, l) => {
       if (l.scales_with_days && assumptions.event_days > 0) {
         return sum + (l.amount_2027 / assumptions.event_days) * days;
